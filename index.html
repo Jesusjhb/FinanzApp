@@ -2,16 +2,88 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+    <!-- PWA Meta -->
+    <meta name="theme-color" content="#8B00FF" />
+    <meta name="background-color" content="#050505" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>FinApp · JEX Studio</title>
-    <meta name="description" content="Tu dinero, bajo control total. ARS, USD, USDT y crypto." />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💜</text></svg>" />
+    <meta name="apple-mobile-web-app-title" content="FinApp" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="FinApp" />
+    <meta name="msapplication-TileColor" content="#8B00FF" />
+    <meta name="description" content="Tu app de finanzas personales" />
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+
+    <!-- Manifest -->
+    <link rel="manifest" href="/manifest.json" />
+
+    <title>FinApp</title>
+
+    <style>
+      /* Prevent pull-to-refresh on mobile */
+      html, body {
+        overscroll-behavior: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      /* Safe area for notch phones */
+      body {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      /* Splash screen while loading */
+      #splash {
+        position: fixed; inset: 0; z-index: 99999;
+        background: #050505;
+        display: flex; align-items: center; justify-content: center;
+        transition: opacity 0.4s ease;
+      }
+      #splash.hide { opacity: 0; pointer-events: none; }
+      #splash-icon {
+        width: 64px; height: 64px; border-radius: 20px;
+        background: linear-gradient(135deg, #8B00FF, #6600CC);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 30px;
+        animation: splashPulse 1.5s ease infinite;
+      }
+      @keyframes splashPulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(139,0,255,0.3); transform: scale(1); }
+        50% { box-shadow: 0 0 50px rgba(139,0,255,0.7); transform: scale(1.05); }
+      }
+    </style>
   </head>
   <body>
+    <!-- Splash screen -->
+    <div id="splash">
+      <div id="splash-icon">💜</div>
+    </div>
+
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+
+    <script>
+      // Hide splash when app loads
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          const splash = document.getElementById('splash');
+          if (splash) {
+            splash.classList.add('hide');
+            setTimeout(() => splash.remove(), 500);
+          }
+        }, 800);
+      });
+
+      // Register Service Worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then((reg) => console.log('SW registered:', reg.scope))
+            .catch((err) => console.log('SW registration failed:', err));
+        });
+      }
+    </script>
   </body>
 </html>

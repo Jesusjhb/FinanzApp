@@ -54,32 +54,16 @@ const Ic = {
 
 // ─── GLOBAL APP STATE ─────────────────────────────────────────────────────────
 const INITIAL_STATE = {
-  user:     { nombre:"Jesús", email:"jesus@jexstudio.com", moneda:"ARS" },
-  balances: { ARS:2450800, USD:712, USDT:1473.53, BTC:0.04812 },
-  cuentas: [
-    { id:"efectivo", nombre:"Efectivo",      moneda:"ARS",  saldo:45000,   color:C.accentL, Icon:Ic.Wallet  },
-    { id:"banco",    nombre:"Banco Nación",  moneda:"ARS",  saldo:380200,  color:C.blue,    Icon:Ic.Wallet  },
-    { id:"usdt",     nombre:"USDT Wallet",   moneda:"USDT", saldo:1473.53, color:"#26A17B", Icon:Ic.Bitcoin },
-    { id:"dolar",    nombre:"Dólar Billete", moneda:"USD",  saldo:712,     color:C.green,   Icon:Ic.Dollar  },
-  ],
-  txs: [
-    { id:1, name:"Pago cliente JEX",  cat:"Ingresos",    amount:250000,  cur:"ARS", time:"Hoy 11:05",  positive:true,  Icon:Ic.Wallet, color:C.accentL },
-    { id:2, name:"Mercado Libre",     cat:"Compras",     amount:-18500,  cur:"ARS", time:"Hoy 14:22",  positive:false, Icon:Ic.Shop,   color:C.yellow  },
-    { id:3, name:"Rappi Delivery",    cat:"Alimentación",amount:-3200,   cur:"ARS", time:"Hoy 21:45",  positive:false, Icon:Ic.Food,   color:"#FF4C00" },
-    { id:4, name:"YPF Combustible",   cat:"Transporte",  amount:-8400,   cur:"ARS", time:"Ayer 19:30", positive:false, Icon:Ic.Car,    color:C.blue    },
-    { id:5, name:"Binance USDT",      cat:"Crypto",      amount:0.005,   cur:"BTC", time:"Ayer 09:15", positive:true,  Icon:Ic.Bitcoin,color:C.yellow  },
-  ],
-  presupuestos: [
-    { id:1, cat:"alimentacion", limite:45000,  gastado:28500,  anterior:38000 },
-    { id:2, cat:"transporte",   limite:15000,  gastado:14200,  anterior:12000 },
-    { id:3, cat:"servicios",    limite:8000,   gastado:4200,   anterior:7500  },
-    { id:4, cat:"compras",      limite:30000,  gastado:31000,  anterior:22000 },
-  ],
+  user:     { nombre:"Demo", email:"", moneda:"ARS" },
+  balances: { ARS:0, USD:0, USDT:0, BTC:0 },
+  cuentas:  [],
+  txs:      [],
+  presupuestos: [],
 };
 
 // ─── UTILS ───────────────────────────────────────────────────────────────────
 const fmtARS  = (n) => `$ ${Math.abs(n).toLocaleString("es-AR")}`;
-const fmtUSD  = (n) => `U$D ${Math.abs(n).toFixed(2)}`;
+const fmtUSD  = (n) => `USD ${Math.abs(n).toFixed(2)}`;
 const fmtBTC  = (n) => `₿ ${Math.abs(n).toFixed(5)}`;
 const fmtBal  = (n,c) => c==="ARS"?fmtARS(n):c==="USD"?fmtUSD(n):c==="USDT"?`${Math.abs(n).toFixed(2)} USDT`:fmtBTC(n);
 
@@ -156,16 +140,27 @@ const BottomNav = ({ active, navigate, onFab }) => {
 };
 
 // ─── STATUS BAR ──────────────────────────────────────────────────────────────
-const StatusBar = () => (
+const StatusBar = () => {
+  const [time, setTime] = useState(() => {
+    const n = new Date();
+    return `${n.getHours()}:${String(n.getMinutes()).padStart(2,"0")}`;
+  });
+  useEffect(()=>{
+    const t = setInterval(()=>{
+      const n = new Date();
+      setTime(`${n.getHours()}:${String(n.getMinutes()).padStart(2,"0")}`);
+    }, 10000);
+    return ()=>clearInterval(t);
+  },[]);
+  return (
   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"16px 24px 0", flexShrink:0 }}>
-    <span style={{ fontSize:15, fontWeight:700, color:C.white, fontFamily:"'Montserrat',sans-serif", letterSpacing:"0.04em" }}>9:41</span>
+    <span style={{ fontSize:15, fontWeight:700, color:C.white, fontFamily:"'Montserrat',sans-serif", letterSpacing:"0.04em" }}>{time}</span>
     <div style={{ width:20, height:10, border:`1.5px solid ${C.g2}`, borderRadius:3, position:"relative" }}>
       <div style={{ position:"absolute", inset:"1.5px 2px", width:"60%", background:C.green, borderRadius:1.5 }}/>
     </div>
   </div>
-);
-
-// ─── SECTION HEADER ──────────────────────────────────────────────────────────
+  );
+};
 const SectionHdr = ({ title, action, onAction }) => (
   <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
     <span style={{ fontSize:11, fontFamily:"'Montserrat',sans-serif", color:C.g2, letterSpacing:"0.12em" }}>{title}</span>
@@ -178,20 +173,28 @@ const SectionHdr = ({ title, action, onAction }) => (
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // ── DASHBOARD ────────────────────────────────────────────────────────────────
-const Dashboard = ({ state, navigate }) => {
-  const [cur,      setCur]      = useState("ARS");
+const Dashboard = ({ state, navigate, setAppState }) => {
+  const [cur,      setCur]      = useState(state.user?.moneda||"ARS");
   const [hidden,   setHidden]   = useState(false);
   const [loading,  setLoading]  = useState(true);
+  const [showTxLocal, setShowTxLocal] = useState(false);
   const [prevCur,  setPrevCur]  = useState("ARS");
 
   // Simular carga inicial
   useEffect(()=>{ const t=setTimeout(()=>setLoading(false),1200); return()=>clearTimeout(t); },[]);
 
+  // Balance calculado desde cuentas reales
+  const calcBal = (moneda) => {
+    const total = (state.cuentas||[]).filter(c=>c.moneda===moneda).reduce((a,c)=>a+(c.saldo||0),0);
+    // Cashflow del mes: suma de txs del mes en esa moneda
+    const cf = (state.txs||[]).filter(t=>t.cur===moneda && t.time?.includes("Hoy")).reduce((a,t)=>a+(t.amount||0),0);
+    return { total, cf };
+  };
   const bal = {
-    ARS:  { total:state.balances.ARS,  cf:185000 },
-    USD:  { total:state.balances.USD,  cf:340    },
-    USDT: { total:state.balances.USDT, cf:50     },
-    BTC:  { total:state.balances.BTC,  cf:0.003  },
+    ARS:  calcBal("ARS"),
+    USD:  calcBal("USD"),
+    USDT: calcBal("USDT"),
+    BTC:  calcBal("BTC"),
   };
   const b = bal[cur];
 
@@ -200,6 +203,7 @@ const Dashboard = ({ state, navigate }) => {
   const handleRefresh = () => new Promise(res=>setTimeout(res,1000));
 
   return (
+    <>
     <PullToRefresh onRefresh={handleRefresh}>
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:110, fontFamily:"'Montserrat',sans-serif" }}>
       <div style={{ position:"fixed", top:-100, left:"50%", transform:"translateX(-50%)", width:380, height:380, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.38) 0%,transparent 70%)", filter:"blur(12px)", zIndex:0, pointerEvents:"none" }}/>
@@ -217,7 +221,7 @@ const Dashboard = ({ state, navigate }) => {
           <button className="tap" onClick={()=>setHidden(h=>!h)} style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             {hidden?<Ic.EyeOff size={17} color={C.g2}/>:<Ic.Eye size={17} color={C.g2}/>}
           </button>
-          <button className="tap" style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", position:"relative" }}>
+          <button className="tap" onClick={()=>setShowTxLocal(true)} style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", position:"relative" }}>
             <Ic.Bell size={17} color={C.g2}/>
             <div style={{ position:"absolute", top:8, right:8, width:6, height:6, borderRadius:"50%", background:C.accent, border:`1.5px solid ${C.bg}` }}/>
           </button>
@@ -238,7 +242,7 @@ const Dashboard = ({ state, navigate }) => {
               ) : (
                 <div style={{ display:"flex", alignItems:"baseline", gap:0, marginBottom:16 }}>
                   <span style={{ fontSize:20, fontWeight:600, color:"rgba(255,255,255,0.4)", marginRight:4, alignSelf:"flex-start", paddingTop:7 }}>
-                    {cur==="ARS"?"$":cur==="USD"?"U$D":cur==="USDT"?"₮":"₿"}
+                    {cur==="ARS"?"$":cur==="USD"?"USD":cur==="USDT"?"₮":"₿"}
                   </span>
                   <span key={`${cur}-int`} className="num-change" style={{ fontSize:cur==="ARS"?44:48, fontWeight:800, color:C.white, letterSpacing:"-0.03em", lineHeight:1 }}>
                     {cur==="BTC" ? b.total.toFixed(5).split(".")[0] : Math.floor(b.total).toLocaleString("es-AR")}
@@ -249,11 +253,11 @@ const Dashboard = ({ state, navigate }) => {
                   <span style={{ fontSize:11, fontWeight:600, color:"rgba(255,255,255,0.3)", marginLeft:10, letterSpacing:"0.08em", alignSelf:"flex-end", paddingBottom:5 }}>{cur}</span>
                 </div>
               )}
-              {!hidden && (
-                <div style={{ display:"inline-flex", alignItems:"center", gap:6, background:"rgba(0,230,118,0.1)", border:"1px solid rgba(0,230,118,0.18)", borderRadius:100, padding:"6px 14px" }}>
-                  <Ic.TrendUp size={13} color={C.green}/>
-                  <span style={{ fontSize:13, color:C.green, fontWeight:600 }}>{fmtBal(b.cf,cur)}</span>
-                  <span style={{ fontSize:12, color:"rgba(0,230,118,0.55)", fontWeight:400 }}>este mes</span>
+              {!hidden && b.cf!==0 && (
+                <div style={{ display:"inline-flex", alignItems:"center", gap:6, background:b.cf>0?"rgba(0,230,118,0.1)":"rgba(255,61,87,0.1)", border:`1px solid ${b.cf>0?"rgba(0,230,118,0.18)":"rgba(255,61,87,0.18)"}`, borderRadius:100, padding:"6px 14px" }}>
+                  {b.cf>0?<Ic.TrendUp size={13} color={C.green}/>:<Ic.TrendDn size={13} color={C.red}/>}
+                  <span style={{ fontSize:13, color:b.cf>0?C.green:C.red, fontWeight:600 }}>{b.cf>0?"+":""}{fmtBal(b.cf,cur)}</span>
+                  <span style={{ fontSize:12, color:b.cf>0?"rgba(0,230,118,0.55)":"rgba(255,61,87,0.55)", fontWeight:400 }}>hoy</span>
                 </div>
               )}
             </>
@@ -269,8 +273,8 @@ const Dashboard = ({ state, navigate }) => {
         <div style={{ padding:"0 24px 32px", animation:"fadeUp 0.4s ease 0.2s both" }}>
           <div style={{ display:"flex", justifyContent:"space-between" }}>
             {[
-              {label:"Ingresar", Icon:Ic.ArrowDn, color:C.green},
-              {label:"Pagar",    Icon:Ic.ArrowUp,  color:C.red},
+              {label:"Ingresar", Icon:Ic.ArrowDn, color:C.green,   action:()=>setShowTxLocal("ingreso")},
+              {label:"Pagar",    Icon:Ic.ArrowUp,  color:C.red,    action:()=>setShowTxLocal("gasto")},
               {label:"Cambio",   Icon:Ic.Swap,     color:C.accentL, action:()=>navigate("cambio")},
               {label:"Cuentas",  Icon:Ic.Wallet,   color:C.blue,    action:()=>navigate("cuentas")},
             ].map(a=>(
@@ -369,6 +373,24 @@ const Dashboard = ({ state, navigate }) => {
       </div>
     </div>
     </PullToRefresh>
+    {/* Modal tx local desde acciones rápidas */}
+    {showTxLocal && (
+      <AgregarTx
+        state={state}
+        tipoInicial={typeof showTxLocal==="string" ? showTxLocal : "ingreso"}
+        onClose={()=>setShowTxLocal(false)}
+        onSave={(tx)=>{
+          const catMap = { alimentacion:{Icon:Ic.Food,color:"#FF6B35"}, transporte:{Icon:Ic.Car,color:C.blue}, servicios:{Icon:Ic.Zap,color:C.yellow}, compras:{Icon:Ic.Shop,color:C.red}, ingresos:{Icon:Ic.Wallet,color:C.green}, crypto:{Icon:Ic.Bitcoin,color:C.yellow}, salud:{Icon:Ic.Zap,color:"#00B4D8"}, ocio:{Icon:Ic.Dollar,color:C.accentL} };
+          const catInfo = catMap[tx.cat]||{Icon:Ic.Wallet,color:C.accentL};
+          const cuenta  = state.cuentas.find(c=>c.id===tx.cuenta);
+          const moneda  = cuenta?.moneda||"ARS";
+          const newTx   = { id:Date.now(), name:tx.etiqueta||tx.cat||"Transacción", cat:tx.cat, amount:tx.tipo==="gasto"?-tx.monto:tx.monto, cur:moneda, time:"Ahora", positive:tx.tipo==="ingreso", Icon:catInfo.Icon, color:catInfo.color };
+          setAppState(s=>({ ...s, txs:[newTx,...s.txs], cuentas:s.cuentas.map(c=>c.id!==tx.cuenta?c:{...c,saldo:c.saldo+(tx.tipo==="gasto"?-tx.monto:tx.monto)}), presupuestos:tx.tipo==="gasto"&&moneda==="ARS"?s.presupuestos.map(p=>p.cat===tx.cat?{...p,gastado:p.gastado+tx.monto}:p):s.presupuestos }));
+          setShowTxLocal(false);
+        }}
+      />
+    )}
+    </>
   );
 };
 
@@ -389,7 +411,7 @@ const Movimientos = ({ state, navigate }) => {
   });
   const monedas = [...new Set(Object.keys(ingresosPorMoneda).concat(Object.keys(gastosPorMoneda)))];
 
-  const fmtMon = (v,m)=>m==="ARS"?`$ ${v.toLocaleString("es-AR")}`:m==="USD"?`U$D ${v.toLocaleString("es-AR")}`:m==="USDT"?`${v.toFixed(2)} USDT`:m==="BTC"?`₿ ${v.toFixed(5)}`:`${v} ${m}`;
+  const fmtMon = (v,m)=>m==="ARS"?`$ ${v.toLocaleString("es-AR")}`:m==="USD"?`USD ${v.toLocaleString("es-AR")}`:m==="USDT"?`${v.toFixed(2)} USDT`:m==="BTC"?`₿ ${v.toFixed(5)}`:`${v} ${m}`;
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
@@ -470,6 +492,15 @@ const Movimientos = ({ state, navigate }) => {
 
         {/* ── Lista sueltas ── */}
         <div style={{ padding:"0 24px" }}>
+          {filtered.length===0 && (
+            <div style={{ textAlign:"center", padding:"60px 0 40px" }}>
+              <p style={{ fontSize:40, marginBottom:12 }}>💸</p>
+              <p style={{ margin:0, fontSize:16, fontWeight:700, color:C.g2 }}>Sin movimientos</p>
+              <p style={{ margin:"8px 0 0", fontSize:13, color:C.g3 }}>
+                {tipo==="todos" ? "Tocá + para registrar tu primer movimiento" : `No hay ${tipo} registrados`}
+              </p>
+            </div>
+          )}
           {filtered.map((tx,i)=>(
             <div key={tx.id} className="tap" style={{ display:"flex", alignItems:"center", gap:14, padding:"13px 0", borderBottom:i<filtered.length-1?"1px solid rgba(255,255,255,0.05)":"none", cursor:"pointer", animation:`fadeUp 0.3s ease ${i*0.04}s both` }}>
               <div style={{ width:44, height:44, borderRadius:14, background:`${tx.color}18`, border:`1px solid ${tx.color}25`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
@@ -495,18 +526,21 @@ const Movimientos = ({ state, navigate }) => {
 };
 
 // ── CUENTAS SCREEN ────────────────────────────────────────────────────────────
-const CuentasScreen = ({ state, navigate, goBack }) => {
-  const [cuentas, setCuentas] = useState(state.cuentas);
+const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
+  const cuentas    = state.cuentas || [];
+  const setCuentas = (fn) => setAppState(s=>({ ...s, cuentas: typeof fn==="function" ? fn(s.cuentas) : fn }));
   const [showAdd, setShowAdd] = useState(false);
-  const [nueva, setNueva]     = useState({ nombre:"", moneda:"ARS", color:"#B44DFF" });
+  const [nueva, setNueva]     = useState({ nombre:"", moneda: state.user?.moneda||"ARS", color:"#B44DFF" });
   const COLORES = ["#B44DFF","#00E676","#FFB800","#FF3D57","#2196F3","#26A17B","#FF6B35","#F0B90B"];
   const MONEDAS = ["ARS","USD","USDT","BTC","EUR","BRL"];
   const totalARS = cuentas.filter(c=>c.moneda==="ARS").reduce((a,c)=>a+c.saldo,0);
 
+  const [errorNueva, setErrorNueva] = useState("");
   const addCuenta = () => {
-    if(!nueva.nombre) return;
-    setCuentas(cs=>[...cs,{ id:nueva.nombre.toLowerCase().replace(/\s/g,"-")+Date.now(), nombre:nueva.nombre, moneda:nueva.moneda, saldo:0, color:nueva.color, Icon:Ic.Wallet }]);
-    setNueva({nombre:"",moneda:"ARS",color:"#B44DFF"});
+    if(!nueva.nombre.trim()) { setErrorNueva("Poné un nombre para la cuenta"); return; }
+    setErrorNueva("");
+    setCuentas(cs=>[...cs,{ id:nueva.nombre.toLowerCase().replace(/\s/g,"-")+Date.now(), nombre:nueva.nombre.trim(), moneda:nueva.moneda, saldo:0, color:nueva.color, Icon:Ic.Wallet }]);
+    setNueva({nombre:"", moneda:state.user?.moneda||"ARS", color:"#B44DFF"});
     setShowAdd(false);
   };
 
@@ -526,8 +560,16 @@ const CuentasScreen = ({ state, navigate, goBack }) => {
           </button>
         </div>
         <div style={{ padding:"12px 24px 0" }}>
-          <p style={{ margin:"0 0 4px", fontSize:13, color:"#888888", fontWeight:500 }}>Total en pesos</p>
-          <p style={{ margin:0, fontSize:34, fontWeight:700, color:"#FFFFFF", letterSpacing:"-0.02em", lineHeight:1 }}>$ {totalARS.toLocaleString("es-AR")}</p>
+          {(() => {
+            const mon = state.user?.moneda||"ARS";
+            const total = cuentas.filter(c=>c.moneda===mon).reduce((a,c)=>a+(c.saldo||0),0);
+            const sym = mon==="ARS"?"$":mon==="USD"?"USD":mon==="USDT"?"₮":"₿";
+            const label = mon==="ARS"?"pesos":mon==="USD"?"dólares":mon==="USDT"?"USDT":"Bitcoin";
+            return <>
+              <p style={{ margin:"0 0 4px", fontSize:13, color:"#888888", fontWeight:500 }}>Total en {label}</p>
+              <p style={{ margin:0, fontSize:34, fontWeight:700, color:"#FFFFFF", letterSpacing:"-0.02em", lineHeight:1 }}>{sym} {mon==="BTC"?total.toFixed(5):total.toLocaleString("es-AR")}</p>
+            </>;
+          })()}
         </div>
         {showAdd && (
           <div style={{ padding:"16px 24px 0", animation:"fadeUp 0.3s ease" }}>
@@ -560,9 +602,10 @@ const CuentasScreen = ({ state, navigate, goBack }) => {
                   </div>
                 </div>
               )}
+              {errorNueva && <p style={{ margin:"0 0 10px", fontSize:12, color:C.red, fontWeight:600 }}>⚠️ {errorNueva}</p>}
               <div style={{ display:"flex", gap:8 }}>
                 <button className="tap" onClick={addCuenta} style={{ flex:1, padding:"13px", borderRadius:14, background:"linear-gradient(135deg,#8B00FF,#6600CC)", border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:"0 0 16px rgba(139,0,255,0.5)" }}>Crear cuenta</button>
-                <button className="tap" onClick={()=>setShowAdd(false)} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.08)", color:"#CCCCCC", fontSize:13, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
+                <button className="tap" onClick={()=>{setShowAdd(false);setErrorNueva("");}} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.08)", color:"#CCCCCC", fontSize:13, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
               </div>
             </div>
           </div>
@@ -579,7 +622,7 @@ const CuentasScreen = ({ state, navigate, goBack }) => {
                   <span style={{ fontSize:10, color:"#888888", background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:100, padding:"1px 7px" }}>{c.moneda}</span>
                 </div>
                 <p style={{ margin:0, fontSize:16, fontWeight:700, color:"#FFFFFF" }}>
-                  {c.moneda==="ARS"?`$ ${c.saldo.toLocaleString("es-AR")}`:c.moneda==="USD"?`U$D ${c.saldo}`:c.moneda==="USDT"?`${c.saldo} USDT`:`₿ ${c.saldo}`}
+                  {c.moneda==="ARS"?`$ ${c.saldo.toLocaleString("es-AR")}`:c.moneda==="USD"?`USD ${c.saldo}`:c.moneda==="USDT"?`${c.saldo} USDT`:`₿ ${c.saldo}`}
                 </p>
               </div>
             </div>
@@ -594,7 +637,7 @@ const CuentasScreen = ({ state, navigate, goBack }) => {
 // ── PERFIL SCREEN ─────────────────────────────────────────────────────────────
 const PerfilScreen = ({ state, navigate, goBack }) => {
   const menuItems = [
-    { label:"Mis datos",         sub:`${state.user.nombre} · ${state.user.email}`, Icon:Ic.User2,    color:C.accentL, screen:"mis-datos"     },
+    { label:"Mis datos",         sub:`${state.user.nombre}${state.user.email?" · "+state.user.email:""}`, Icon:Ic.User2,    color:C.accentL, screen:"mis-datos"     },
     { label:"Moneda principal",  sub:state.user.moneda,                            Icon:Ic.Dollar,   color:C.green,   screen:"mis-datos"     },
     { label:"Suscripciones",     sub:"4 activas",                                  Icon:Ic.Calendar, color:C.yellow,  screen:"suscripciones" },
     { label:"Deudas y pagos",    sub:"2 pendientes",                               Icon:Ic.Debt,     color:C.red,     screen:"deudas"        },
@@ -623,7 +666,7 @@ const PerfilScreen = ({ state, navigate, goBack }) => {
           </div>
           <div style={{ flex:1 }}>
             <h1 style={{ margin:0, fontSize:24, fontFamily:"'Montserrat',sans-serif", color:C.white, letterSpacing:"0.04em" }}>{state.user.nombre.toUpperCase()}</h1>
-            <p style={{ margin:"3px 0 0", fontSize:13, color:C.g2 }}>{state.user.email}</p>
+            <p style={{ margin:"3px 0 0", fontSize:13, color:C.g2 }}>{state.user.email||"Sin email"}</p>
             <div style={{ marginTop:6, display:"inline-flex", alignItems:"center", gap:5, background:C.accentS, border:`1px solid ${C.accentL}40`, borderRadius:100, padding:"2px 10px" }}>
               <span style={{ fontSize:10, color:C.accentL, fontWeight:700, letterSpacing:"0.06em" }}>PRO · JEX Studio</span>
             </div>
@@ -634,7 +677,7 @@ const PerfilScreen = ({ state, navigate, goBack }) => {
         <div style={{ padding:"16px 24px 0" }}>
           <Glass style={{ padding:"16px 20px" }}>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr" }}>
-              {[{label:"Moneda",val:state.user.moneda,color:C.accentL},{label:"Transacc.",val:"127",color:C.white},{label:"Miembro",val:"4 meses",color:C.white}].map((s,i)=>(
+              {[{label:"Moneda",val:state.user.moneda||"ARS",color:C.accentL},{label:"Transacc.",val:String(state.txs?.length||0),color:C.white},{label:"Miembro",val:"Hoy",color:C.white}].map((s,i)=>(
                 <div key={s.label} style={{ borderLeft:i>0?`1px solid ${C.g4}`:"none", paddingLeft:i>0?14:0 }}>
                   <p style={{ margin:"0 0 3px", fontSize:10, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>{s.label}</p>
                   <p style={{ margin:0, fontSize:14, fontFamily:"'Montserrat',sans-serif", color:s.color }}>{s.val}</p>
@@ -675,8 +718,8 @@ const PerfilScreen = ({ state, navigate, goBack }) => {
 // ─── ETIQUETAS ALMACENADAS (estado global compartido) ────────────────────────
 const etiquetasGuardadas = { current: [] };
 
-const AgregarTx = ({ state, onClose, onSave }) => {
-  const [tipo,      setTipo]      = useState("ingreso");   // ingreso primero
+const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
+  const [tipo,      setTipo]      = useState(tipoInicial);   // ingreso primero
   const [monto,     setMonto]     = useState("");
   const [cuentaId,  setCuentaId]  = useState(state.cuentas?.[0]?.id || null);
   const [cat,       setCat]       = useState(null);
@@ -714,10 +757,10 @@ const AgregarTx = ({ state, onClose, onSave }) => {
   // Formato monto según moneda de la cuenta
   const cur = cuenta?.moneda || "ARS";
   const fmtDisplay = () => {
-    if(!monto) return `${cur==="ARS"?"$ ":cur==="USD"?"U$D ":cur==="USDT"?"₮ ":"₿ "}0`;
+    if(!monto) return `${cur==="ARS"?"$ ":cur==="USD"?"USD ":cur==="USDT"?"₮ ":"₿ "}0`;
     const parts = monto.split(".");
     const int = parseInt(parts[0]||"0",10).toLocaleString("es-AR");
-    const prefix = cur==="ARS"?"$ ":cur==="USD"?"U$D ":cur==="USDT"?"₮ ":"₿ ";
+    const prefix = cur==="ARS"?"$ ":cur==="USD"?"USD ":cur==="USDT"?"₮ ":"₿ ";
     return prefix + int + (parts.length>1?","+parts[1]:"");
   };
 
@@ -832,7 +875,7 @@ const AgregarTx = ({ state, onClose, onSave }) => {
                   </div>
                   <div style={{ flex:1 }}>
                     <p style={{ margin:0, fontSize:15, fontWeight:600, color:cuentaId===c.id?C.white:C.g1 }}>{c.nombre}</p>
-                    <p style={{ margin:"2px 0 0", fontSize:12, color:C.g2 }}>{c.moneda} · {c.moneda==="ARS"?`$ ${c.saldo.toLocaleString("es-AR")}`:c.moneda==="USD"?`U$D ${c.saldo}`:`${c.saldo} ${c.moneda}`}</p>
+                    <p style={{ margin:"2px 0 0", fontSize:12, color:C.g2 }}>{c.moneda} · {c.moneda==="ARS"?`$ ${c.saldo.toLocaleString("es-AR")}`:c.moneda==="USD"?`USD ${c.saldo}`:`${c.saldo} ${c.moneda}`}</p>
                   </div>
                   {cuentaId===c.id && (
                     <div style={{ width:22, height:22, borderRadius:"50%", background:c.color, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 0 10px ${c.color}66` }}>
@@ -1004,10 +1047,14 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
   const [real, setReal] = useState({ ingresos:"", gastos:"" });
 
   // Usar datos reales si los hay, sino los mock
+  const diasPeriodo = periodo==="semana"?7:periodo==="mes"?30:periodo==="trimestre"?90:365;
+  const gastosVal   = real.gastos   ? parseFloat(real.gastos)   : DATOS_ANALISIS[periodo].gastos;
+  const ingresosVal = real.ingresos ? parseFloat(real.ingresos) : DATOS_ANALISIS[periodo].ingresos;
   const d = {
     ...DATOS_ANALISIS[periodo],
-    ingresos: real.ingresos ? parseFloat(real.ingresos) : DATOS_ANALISIS[periodo].ingresos,
-    gastos:   real.gastos   ? parseFloat(real.gastos)   : DATOS_ANALISIS[periodo].gastos,
+    ingresos: ingresosVal,
+    gastos:   gastosVal,
+    promedio_diario: Math.round(gastosVal / diasPeriodo),
   };
   const W = 342; // ancho útil del gráfico
 
@@ -1358,7 +1405,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
   }).sort((a,b)=>a.dia-b.dia);
 
   const fmtMonto = (s) => {
-    const sym = s.moneda==="ARS"?"$ ":s.moneda==="USD"?"U$D ":"₮ ";
+    const sym = s.moneda==="ARS"?"$ ":s.moneda==="USD"?"USD ":"₮ ";
     return `${sym}${s.monto.toLocaleString("es-AR")}`;
   };
 
@@ -1654,7 +1701,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
                         </div>
                         <div style={{ textAlign:"right", flexShrink:0 }}>
                           <p style={{ margin:"0 0 3px", fontSize:15, fontWeight:800, color:s.activa?C.white:C.g2 }}>{fmtMonto(s)}</p>
-                          <p style={{ margin:0, fontSize:10, color:C.g3, textTransform:"uppercase" }}>{s.moneda}/{CICLOS.find(c=>c.key===s.ciclo)?.label.slice(0,3)}</p>
+                          <p style={{ margin:0, fontSize:10, color:C.g3, letterSpacing:"0.04em" }}>{s.moneda}/{CICLOS.find(c=>c.key===s.ciclo)?.label.toLowerCase()||"mes"}</p>
                         </div>
                         {/* Acciones */}
                         <div style={{ display:"flex", flexDirection:"column", gap:5, marginLeft:6 }}>
@@ -1720,7 +1767,7 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
   // Presupuesto global
   const totalLimite  = presupuestos.reduce((a,p)=>a+p.limite,  0);
   const totalGastado = presupuestos.reduce((a,p)=>a+p.gastado, 0);
-  const pctGlobal    = Math.min((totalGastado/totalLimite)*100, 100);
+  const pctGlobal    = totalLimite>0 ? Math.min((totalGastado/totalLimite)*100, 100) : 0;
   const globalOver   = totalGastado > totalLimite;
 
   // Estado formulario nuevo/editar
@@ -2246,6 +2293,522 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
 };
 
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// ── CAMBIO DE DIVISAS SCREEN ─────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+const CambioDivisasScreen = ({ state, navigate, goBack }) => {
+  const [from, setFrom]       = useState("USD");
+  const [to, setTo]           = useState("ARS");
+  const [amount, setAmount]   = useState("");
+  const [rates, setRates]     = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState(null);
+  const [lastUpdate, setLastUpdate] = useState(null);
+
+  const MONEDAS = [
+    { key:"ARS",  label:"Peso argentino", symbol:"$",   flag:"🇦🇷" },
+    { key:"USD",  label:"Dólar blue",     symbol:"USD", flag:"🇺🇸" },
+    { key:"USDT", label:"Tether",         symbol:"₮",   flag:"💎" },
+    { key:"BTC",  label:"Bitcoin",        symbol:"₿",   flag:"🪙" },
+    { key:"ETH",  label:"Ethereum",       symbol:"Ξ",   flag:"💠" },
+    { key:"EUR",  label:"Euro",           symbol:"€",   flag:"🇪🇺" },
+  ];
+
+  const fetchRates = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [dolarRes, cryptoRes, euroRes] = await Promise.allSettled([
+        fetch("https://dolarapi.com/v1/dolares/blue").then(r=>r.json()),
+        fetch("https://criptoya.com/api/binance/usdt/ars").then(r=>r.json()),
+        fetch("https://dolarapi.com/v1/cotizaciones/eur").then(r=>r.json()),
+      ]);
+      const dolar  = dolarRes.status==="fulfilled"  ? dolarRes.value  : null;
+      const crypto = cryptoRes.status==="fulfilled"  ? cryptoRes.value : null;
+      const euro   = euroRes.status==="fulfilled"    ? euroRes.value   : null;
+
+      const usdArs = dolar?.venta || 1320;
+      const usdtArs = crypto?.totalAsk || crypto?.ask || usdArs;
+      const eurArs = euro?.venta || 1400;
+
+      // All rates relative to ARS
+      const r = {
+        ARS: 1,
+        USD: usdArs,
+        USDT: usdtArs,
+        EUR: eurArs,
+        BTC: usdArs * 67000,    // approx BTC in ARS
+        ETH: usdArs * 3400,     // approx ETH in ARS
+      };
+
+      // Try to get BTC/ETH from CriptoYa
+      try {
+        const [btcRes, ethRes] = await Promise.allSettled([
+          fetch("https://criptoya.com/api/binance/btc/ars").then(r2=>r2.json()),
+          fetch("https://criptoya.com/api/binance/eth/ars").then(r2=>r2.json()),
+        ]);
+        if(btcRes.status==="fulfilled" && btcRes.value?.totalAsk) r.BTC = btcRes.value.totalAsk;
+        if(ethRes.status==="fulfilled" && ethRes.value?.totalAsk) r.ETH = ethRes.value.totalAsk;
+      } catch(e) {}
+
+      setRates(r);
+      setLastUpdate(new Date());
+    } catch(e) {
+      setError("No se pudieron obtener las cotizaciones");
+      // Fallback rates
+      setRates({ ARS:1, USD:1320, USDT:1315, EUR:1400, BTC:88440000, ETH:4488000 });
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchRates(); }, []);
+
+  const convert = () => {
+    if(!rates || !amount) return 0;
+    const amountNum = parseFloat(amount.replace(",",".")) || 0;
+    const inArs = amountNum * rates[from];
+    return inArs / rates[to];
+  };
+
+  const result = convert();
+  const fmtResult = (v, cur) => {
+    if(cur==="BTC") return v.toFixed(8);
+    if(cur==="ETH") return v.toFixed(6);
+    if(cur==="ARS") return Math.round(v).toLocaleString("es-AR");
+    return v.toFixed(2);
+  };
+
+  const swapCurrencies = () => { setFrom(to); setTo(from); };
+
+  const fromInfo = MONEDAS.find(m=>m.key===from);
+  const toInfo   = MONEDAS.find(m=>m.key===to);
+
+  return (
+    <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(0,230,118,0.2) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"relative", zIndex:1 }}>
+        <StatusBar/>
+        <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Ic.Back size={18} color={C.white}/>
+          </button>
+          <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:700, color:C.white }}>Cambio de Divisas</h1>
+          <button className="tap" onClick={fetchRates} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(0,230,118,0.12)", border:"1px solid rgba(0,230,118,0.25)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Ic.Refresh size={16} color={C.green} />
+          </button>
+        </div>
+
+        {lastUpdate && (
+          <p style={{ margin:0, padding:"8px 24px 0", fontSize:11, color:C.g3 }}>
+            Actualizado {lastUpdate.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}
+          </p>
+        )}
+
+        {/* Conversor */}
+        <div style={{ padding:"20px 24px 0" }}>
+          {/* FROM */}
+          <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:20, padding:"18px 18px 14px", marginBottom:12, animation:"fadeUp 0.35s ease 0.05s both" }}>
+            <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Envías</p>
+            <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+              <input
+                type="text" inputMode="decimal" placeholder="0"
+                value={amount} onChange={e=>setAmount(e.target.value)}
+                style={{ flex:1, background:"none", border:"none", outline:"none", color:C.white, fontSize:32, fontWeight:700, fontFamily:"'Montserrat',sans-serif", letterSpacing:"-0.02em", width:"100%" }}
+              />
+              <span style={{ fontSize:24 }}>{fromInfo?.flag}</span>
+            </div>
+            <div style={{ display:"flex", gap:6, marginTop:12, flexWrap:"wrap" }}>
+              {MONEDAS.map(m=>(
+                <button key={m.key} className="tap" onClick={()=>setFrom(m.key)}
+                  style={{ padding:"5px 12px", borderRadius:100, fontSize:11, fontWeight:600, fontFamily:"'Montserrat',sans-serif", cursor:"pointer", border:m.key===from?`1.5px solid ${C.green}`:`1px solid ${C.border}`, background:m.key===from?"rgba(0,230,118,0.12)":"transparent", color:m.key===from?C.green:C.g2, transition:"all 0.2s" }}>
+                  {m.key}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* SWAP BUTTON */}
+          <div style={{ display:"flex", justifyContent:"center", margin:"-6px 0" }}>
+            <button className="tap" onClick={swapCurrencies}
+              style={{ width:44, height:44, borderRadius:"50%", background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", boxShadow:`0 4px 20px ${C.accentG}`, zIndex:2, transition:"transform 0.3s cubic-bezier(0.34,1.56,0.64,1)" }}>
+              <Ic.Swap size={18} color="#fff"/>
+            </button>
+          </div>
+
+          {/* TO */}
+          <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:20, padding:"18px 18px 14px", marginTop:12, animation:"fadeUp 0.35s ease 0.1s both" }}>
+            <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Recibís</p>
+            <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+              <p style={{ flex:1, margin:0, fontSize:32, fontWeight:700, color:amount?C.white:C.g3, letterSpacing:"-0.02em", minHeight:40, lineHeight:"40px" }}>
+                {loading ? "..." : amount ? fmtResult(result, to) : "0"}
+              </p>
+              <span style={{ fontSize:24 }}>{toInfo?.flag}</span>
+            </div>
+            <div style={{ display:"flex", gap:6, marginTop:12, flexWrap:"wrap" }}>
+              {MONEDAS.map(m=>(
+                <button key={m.key} className="tap" onClick={()=>setTo(m.key)}
+                  style={{ padding:"5px 12px", borderRadius:100, fontSize:11, fontWeight:600, fontFamily:"'Montserrat',sans-serif", cursor:"pointer", border:m.key===to?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, background:m.key===to?C.accentS:"transparent", color:m.key===to?C.accentL:C.g2, transition:"all 0.2s" }}>
+                  {m.key}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Cotizaciones rápidas */}
+        <div style={{ padding:"24px 24px 0" }}>
+          <p style={{ margin:"0 0 14px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.12em", fontWeight:600 }}>Cotizaciones en pesos</p>
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+            {rates && ["USD","USDT","EUR","BTC","ETH"].map((k,i)=>{
+              const info = MONEDAS.find(m=>m.key===k);
+              return (
+                <div key={k} style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 16px", background:"rgba(255,255,255,0.03)", border:`1px solid ${C.border}`, borderRadius:16, animation:`fadeUp 0.3s ease ${0.15+i*0.05}s both` }}>
+                  <span style={{ fontSize:20 }}>{info?.flag}</span>
+                  <div style={{ flex:1 }}>
+                    <p style={{ margin:0, fontSize:13, fontWeight:600, color:C.white }}>{info?.label}</p>
+                    <p style={{ margin:"2px 0 0", fontSize:11, color:C.g3 }}>{k}</p>
+                  </div>
+                  <p style={{ margin:0, fontSize:15, fontWeight:700, color:C.white }}>
+                    $ {k==="BTC"||k==="ETH" ? Math.round(rates[k]).toLocaleString("es-AR") : rates[k].toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {error && <p style={{ padding:"16px 24px", fontSize:12, color:C.yellow, textAlign:"center" }}>⚠️ {error}</p>}
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ── TRANSFERENCIA SCREEN ─────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
+  const cuentas = state.cuentas || [];
+  const [fromId, setFromId]   = useState(cuentas[0]?.id || "");
+  const [toId, setToId]       = useState(cuentas[1]?.id || "");
+  const [monto, setMonto]     = useState("");
+  const [nota, setNota]       = useState("");
+  const [done, setDone]       = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const fromCuenta = cuentas.find(c=>c.id===fromId);
+  const toCuenta   = cuentas.find(c=>c.id===toId);
+  const montoNum   = parseFloat(monto.replace(",",".")) || 0;
+
+  const canTransfer = fromId && toId && fromId!==toId && montoNum>0 && fromCuenta && (fromCuenta.saldo >= montoNum);
+
+  const handleTransfer = () => {
+    if(!fromId || !toId) { setErrorMsg("Seleccioná ambas cuentas"); return; }
+    if(fromId === toId) { setErrorMsg("Las cuentas deben ser diferentes"); return; }
+    if(montoNum <= 0) { setErrorMsg("Ingresá un monto válido"); return; }
+    if(fromCuenta && fromCuenta.saldo < montoNum) { setErrorMsg("Saldo insuficiente"); return; }
+    if(fromCuenta?.moneda !== toCuenta?.moneda) { setErrorMsg("Las cuentas deben tener la misma moneda"); return; }
+
+    setErrorMsg("");
+    setAppState(s => ({
+      ...s,
+      cuentas: s.cuentas.map(c => {
+        if(c.id === fromId) return { ...c, saldo: c.saldo - montoNum };
+        if(c.id === toId)   return { ...c, saldo: c.saldo + montoNum };
+        return c;
+      }),
+      txs: [
+        { id:Date.now(),   name:`→ ${toCuenta.nombre}`,   cat:"Transferencia", time:"Hoy", amount:montoNum, positive:false, cur:fromCuenta.moneda, color:"#26A17B", Icon:Ic.Swap, cuenta:fromId },
+        { id:Date.now()+1, name:`← ${fromCuenta.nombre}`, cat:"Transferencia", time:"Hoy", amount:montoNum, positive:true,  cur:toCuenta.moneda,   color:"#26A17B", Icon:Ic.Swap, cuenta:toId },
+        ...s.txs,
+      ],
+    }));
+    setDone(true);
+  };
+
+  const swapAccounts = () => { setFromId(toId); setToId(fromId); };
+
+  const fmtSaldo = (c) => {
+    if(!c) return "";
+    const s = c.saldo || 0;
+    return c.moneda==="ARS"?`$ ${s.toLocaleString("es-AR")}`:c.moneda==="USD"?`USD ${s}`:c.moneda==="USDT"?`${s} USDT`:`₿ ${s}`;
+  };
+
+  if(cuentas.length < 2) return (
+    <div style={{ background:C.bg, minHeight:"100vh", fontFamily:"'Montserrat',sans-serif" }}>
+      <div style={{ position:"relative", zIndex:1 }}>
+        <StatusBar/>
+        <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Ic.Back size={18} color={C.white}/>
+          </button>
+          <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:C.white }}>Transferencia</h1>
+        </div>
+        <div style={{ display:"flex", flexDirection:"column", alignItems:"center", padding:"80px 32px", textAlign:"center" }}>
+          <div style={{ width:72, height:72, borderRadius:24, background:"rgba(38,161,123,0.12)", border:"1px solid rgba(38,161,123,0.25)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:20 }}>
+            <Ic.Swap size={32} color="#26A17B"/>
+          </div>
+          <p style={{ margin:"0 0 8px", fontSize:18, fontWeight:700, color:C.white }}>Necesitás al menos 2 cuentas</p>
+          <p style={{ margin:"0 0 24px", fontSize:13, color:C.g2, lineHeight:1.6 }}>Creá otra cuenta en la sección Cuentas para poder hacer transferencias entre ellas.</p>
+          <button className="tap" onClick={()=>navigate("cuentas")} style={{ padding:"12px 28px", borderRadius:100, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer" }}>
+            Ir a Cuentas
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if(done) return (
+    <div style={{ background:C.bg, minHeight:"100vh", fontFamily:"'Montserrat',sans-serif" }}>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(0,230,118,0.25) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"relative", zIndex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"0 32px", textAlign:"center" }}>
+        <div style={{ width:80, height:80, borderRadius:"50%", background:"rgba(0,230,118,0.15)", border:"2px solid rgba(0,230,118,0.4)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:24, animation:"fadeUp 0.4s ease" }}>
+          <Ic.Check size={36} color={C.green}/>
+        </div>
+        <p style={{ margin:"0 0 8px", fontSize:24, fontWeight:700, color:C.white, animation:"fadeUp 0.4s ease 0.1s both" }}>Transferencia exitosa</p>
+        <p style={{ margin:"0 0 6px", fontSize:15, color:C.g1, animation:"fadeUp 0.4s ease 0.15s both" }}>
+          {fmtSaldo({saldo:montoNum,moneda:fromCuenta?.moneda})}
+        </p>
+        <p style={{ margin:"0 0 28px", fontSize:13, color:C.g2, animation:"fadeUp 0.4s ease 0.2s both" }}>
+          {fromCuenta?.nombre} → {toCuenta?.nombre}
+        </p>
+        <button className="tap" onClick={goBack} style={{ padding:"14px 32px", borderRadius:100, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", animation:"fadeUp 0.4s ease 0.25s both" }}>
+          Volver
+        </button>
+      </div>
+    </div>
+  );
+
+  const AccountPicker = ({ label, selectedId, onSelect, exclude }) => (
+    <div style={{ animation:"fadeUp 0.35s ease both" }}>
+      <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>{label}</p>
+      <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+        {cuentas.filter(c=>c.id!==exclude).map(c=>{
+          const sel = c.id===selectedId;
+          return (
+            <button key={c.id} className="tap" onClick={()=>onSelect(c.id)}
+              style={{ display:"flex", alignItems:"center", gap:12, padding:"14px 16px", background:sel?"rgba(139,0,255,0.08)":"rgba(255,255,255,0.03)", border:sel?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, borderRadius:16, cursor:"pointer", transition:"all 0.2s", textAlign:"left" }}>
+              <div style={{ width:40, height:40, borderRadius:13, background:`${c.color}18`, border:`1px solid ${c.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                <Ic.Wallet size={18} color={c.color}/>
+              </div>
+              <div style={{ flex:1 }}>
+                <p style={{ margin:0, fontSize:14, fontWeight:600, color:C.white }}>{c.nombre}</p>
+                <p style={{ margin:"2px 0 0", fontSize:12, color:C.g2 }}>{fmtSaldo(c)}</p>
+              </div>
+              {sel && <div style={{ width:20, height:20, borderRadius:"50%", background:C.accent, display:"flex", alignItems:"center", justifyContent:"center" }}><Ic.Check size={12} color="#fff" sw={3}/></div>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(38,161,123,0.2) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"relative", zIndex:1 }}>
+        <StatusBar/>
+        <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Ic.Back size={18} color={C.white}/>
+          </button>
+          <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:C.white }}>Transferencia</h1>
+        </div>
+
+        <div style={{ padding:"24px 24px 0" }}>
+          <AccountPicker label="Desde" selectedId={fromId} onSelect={setFromId} exclude={toId}/>
+        </div>
+
+        {/* Swap */}
+        <div style={{ display:"flex", justifyContent:"center", padding:"12px 0" }}>
+          <button className="tap" onClick={swapAccounts} style={{ width:44, height:44, borderRadius:"50%", background:`linear-gradient(135deg,#26A17B,#1a7a5c)`, border:"none", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", boxShadow:"0 4px 20px rgba(38,161,123,0.4)" }}>
+            <Ic.Swap size={18} color="#fff"/>
+          </button>
+        </div>
+
+        <div style={{ padding:"0 24px" }}>
+          <AccountPicker label="Hacia" selectedId={toId} onSelect={setToId} exclude={fromId}/>
+        </div>
+
+        {/* Monto */}
+        <div style={{ padding:"24px 24px 0" }}>
+          <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Monto</p>
+          <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:16, padding:"14px 16px", display:"flex", alignItems:"center", gap:10 }}>
+            <span style={{ fontSize:14, color:C.g2, fontWeight:600 }}>{fromCuenta?.moneda==="ARS"?"$":fromCuenta?.moneda==="USD"?"USD":fromCuenta?.moneda==="USDT"?"₮":"₿"}</span>
+            <input type="text" inputMode="decimal" placeholder="0" value={monto} onChange={e=>setMonto(e.target.value)}
+              style={{ flex:1, background:"none", border:"none", outline:"none", color:C.white, fontSize:24, fontWeight:700, fontFamily:"'Montserrat',sans-serif" }}/>
+          </div>
+          {fromCuenta && <p style={{ margin:"8px 0 0", fontSize:11, color:C.g3 }}>Disponible: {fmtSaldo(fromCuenta)}</p>}
+        </div>
+
+        {/* Nota opcional */}
+        <div style={{ padding:"16px 24px 0" }}>
+          <input placeholder="Nota (opcional)" value={nota} onChange={e=>setNota(e.target.value)}
+            style={{ width:"100%", background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:14, padding:"12px 16px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:13, outline:"none" }}/>
+        </div>
+
+        {errorMsg && <p style={{ padding:"12px 24px 0", fontSize:12, color:C.red, fontWeight:600 }}>⚠️ {errorMsg}</p>}
+
+        {/* CTA */}
+        <div style={{ padding:"24px 24px 0" }}>
+          <button className="tap" onClick={handleTransfer}
+            style={{ width:"100%", padding:"16px", borderRadius:16, background:canTransfer?`linear-gradient(135deg,#26A17B,#1a7a5c)`:"rgba(255,255,255,0.06)", border:canTransfer?"none":`1px solid ${C.border}`, color:canTransfer?"#fff":C.g3, fontSize:15, fontWeight:700, fontFamily:"'Montserrat',sans-serif", cursor:canTransfer?"pointer":"not-allowed", boxShadow:canTransfer?"0 4px 24px rgba(38,161,123,0.4)":"none", transition:"all 0.3s" }}>
+            Transferir
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ── CATEGORIAS SCREEN ────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+const DEFAULT_CATS = [
+  { key:"alimentacion", label:"Alimentación", Icon:Ic.Food,    color:"#FF6B35" },
+  { key:"transporte",   label:"Transporte",   Icon:Ic.Car,     color:C.blue    },
+  { key:"servicios",    label:"Servicios",    Icon:Ic.Zap,     color:C.yellow  },
+  { key:"compras",      label:"Compras",      Icon:Ic.Shop,    color:C.red     },
+  { key:"salud",        label:"Salud",        Icon:Ic.Zap,     color:"#00B4D8" },
+  { key:"ocio",         label:"Ocio",         Icon:Ic.Dollar,  color:C.accentL },
+  { key:"crypto",       label:"Crypto",       Icon:Ic.Bitcoin, color:C.yellow  },
+  { key:"ingresos",     label:"Ingresos",     Icon:Ic.Wallet,  color:C.green   },
+  { key:"otro",         label:"Otro",         Icon:Ic.Wallet,  color:C.g2      },
+];
+
+const ICON_OPTIONS = [
+  { key:"Food",    Icon:Ic.Food    },
+  { key:"Car",     Icon:Ic.Car     },
+  { key:"Zap",     Icon:Ic.Zap     },
+  { key:"Shop",    Icon:Ic.Shop    },
+  { key:"Dollar",  Icon:Ic.Dollar  },
+  { key:"Bitcoin", Icon:Ic.Bitcoin },
+  { key:"Wallet",  Icon:Ic.Wallet  },
+  { key:"Home",    Icon:Ic.Home    },
+  { key:"User2",   Icon:Ic.User2   },
+  { key:"Search",  Icon:Ic.Search  },
+  { key:"Edit",    Icon:Ic.Edit    },
+  { key:"Piggy",   Icon:Ic.Piggy   },
+];
+
+const CAT_COLORS = ["#FF6B35","#2196F3","#FFB800","#FF3D57","#00B4D8","#B44DFF","#00E676","#26A17B","#F0B90B","#888888"];
+
+const CategoriasScreen = ({ state, setAppState, navigate, goBack }) => {
+  const [cats, setCats]       = useState(DEFAULT_CATS);
+  const [showAdd, setShowAdd] = useState(false);
+  const [editIdx, setEditIdx] = useState(null);
+  const [form, setForm]       = useState({ label:"", color:"#B44DFF", iconKey:"Wallet" });
+
+  const resetForm = () => { setForm({ label:"", color:"#B44DFF", iconKey:"Wallet" }); setEditIdx(null); setShowAdd(false); };
+
+  const handleSave = () => {
+    if(!form.label.trim()) return;
+    const iconObj = ICON_OPTIONS.find(i=>i.key===form.iconKey) || ICON_OPTIONS[6];
+    if(editIdx !== null) {
+      setCats(cs=>cs.map((c,i)=>i===editIdx ? { ...c, label:form.label.trim(), color:form.color, Icon:iconObj.Icon } : c));
+    } else {
+      const newKey = form.label.trim().toLowerCase().replace(/\s/g,"_").replace(/[^a-z0-9_]/g,"") + "_" + Date.now();
+      setCats(cs=>[...cs, { key:newKey, label:form.label.trim(), Icon:iconObj.Icon, color:form.color }]);
+    }
+    resetForm();
+  };
+
+  const handleEdit = (i) => {
+    const c = cats[i];
+    const matchIcon = ICON_OPTIONS.find(io=>io.Icon===c.Icon);
+    setForm({ label:c.label, color:c.color, iconKey:matchIcon?.key||"Wallet" });
+    setEditIdx(i);
+    setShowAdd(true);
+  };
+
+  const handleDelete = (i) => { setCats(cs=>cs.filter((_,idx)=>idx!==i)); resetForm(); };
+
+  return (
+    <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(33,150,243,0.2) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"relative", zIndex:1 }}>
+        <StatusBar/>
+        <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Ic.Back size={18} color={C.white}/>
+          </button>
+          <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:700, color:C.white }}>Categorías</h1>
+          <button className="tap" onClick={()=>{ resetForm(); setShowAdd(true); }} style={{ width:40, height:40, borderRadius:"50%", background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", boxShadow:`0 0 16px ${C.accentG}` }}>
+            <Ic.Plus size={18} color="#fff" sw={2.5}/>
+          </button>
+        </div>
+
+        <p style={{ margin:0, padding:"8px 24px 0", fontSize:13, color:C.g2 }}>{cats.length} categorías</p>
+
+        {/* Add/Edit form */}
+        {showAdd && (
+          <div style={{ padding:"16px 24px 0", animation:"fadeUp 0.3s ease" }}>
+            <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:22, padding:"20px 18px" }}>
+              <p style={{ margin:"0 0 16px", fontSize:15, fontWeight:700, color:C.white }}>{editIdx!==null?"Editar categoría":"Nueva categoría"}</p>
+
+              <p style={{ margin:"0 0 8px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Nombre</p>
+              <input placeholder="Ej: Mascotas, Gimnasio..." value={form.label} onChange={e=>setForm(f=>({...f,label:e.target.value}))}
+                style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"12px 14px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, outline:"none", marginBottom:16 }}/>
+
+              <p style={{ margin:"0 0 8px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Ícono</p>
+              <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
+                {ICON_OPTIONS.map(io=>(
+                  <button key={io.key} className="tap" onClick={()=>setForm(f=>({...f,iconKey:io.key}))}
+                    style={{ width:40, height:40, borderRadius:12, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", border:form.iconKey===io.key?`1.5px solid ${form.color}`:`1px solid ${C.border}`, background:form.iconKey===io.key?`${form.color}15`:"transparent", transition:"all 0.2s" }}>
+                    <io.Icon size={18} color={form.iconKey===io.key?form.color:C.g2}/>
+                  </button>
+                ))}
+              </div>
+
+              <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Color</p>
+              <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:20 }}>
+                {CAT_COLORS.map(col=>(
+                  <div key={col} className="tap" onClick={()=>setForm(f=>({...f,color:col}))}
+                    style={{ width:30, height:30, borderRadius:"50%", background:col, cursor:"pointer", border:col===form.color?"3px solid #fff":"2px solid transparent", boxShadow:col===form.color?`0 0 12px ${col}88`:"none", transition:"all 0.2s", display:"flex", alignItems:"center", justifyContent:"center" }}>
+                    {col===form.color && <Ic.Check size={12} color="#fff" sw={3}/>}
+                  </div>
+                ))}
+              </div>
+
+              {/* Preview */}
+              {form.label && (
+                <div style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 14px", background:`${form.color}10`, border:`1px solid ${form.color}30`, borderRadius:14, marginBottom:16 }}>
+                  <div style={{ width:38, height:38, borderRadius:12, background:`${form.color}20`, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                    {(() => { const io = ICON_OPTIONS.find(i=>i.key===form.iconKey); return io ? <io.Icon size={18} color={form.color}/> : null; })()}
+                  </div>
+                  <p style={{ margin:0, fontSize:14, fontWeight:600, color:C.white }}>{form.label}</p>
+                </div>
+              )}
+
+              <div style={{ display:"flex", gap:8 }}>
+                <button className="tap" onClick={handleSave} style={{ flex:1, padding:"13px", borderRadius:14, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:`0 0 16px ${C.accentG}` }}>
+                  {editIdx!==null?"Guardar":"Crear"}
+                </button>
+                <button className="tap" onClick={resetForm} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, color:C.g1, fontSize:13, fontWeight:600, cursor:"pointer" }}>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Categories list */}
+        <div style={{ padding:"20px 24px 0", display:"flex", flexDirection:"column", gap:8 }}>
+          {cats.map((c,i)=>(
+            <div key={c.key} className="tap" onClick={()=>handleEdit(i)}
+              style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 16px", background:"rgba(255,255,255,0.03)", border:`1px solid ${C.border}`, borderRadius:16, cursor:"pointer", animation:`fadeUp 0.3s ease ${i*0.03}s both` }}>
+              <div style={{ width:42, height:42, borderRadius:14, background:`${c.color}18`, border:`1px solid ${c.color}25`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                <c.Icon size={18} color={c.color}/>
+              </div>
+              <p style={{ flex:1, margin:0, fontSize:14, fontWeight:600, color:C.white }}>{c.label}</p>
+              <Ic.Edit size={14} color={C.g3}/>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const PlaceholderScreen = ({ title, color="#B44DFF", navigate, goBack }) => (
   <div style={{ background:"#050505", minHeight:"100vh", paddingBottom:100, fontFamily:"Montserrat,sans-serif" }}>
     <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:`radial-gradient(circle,${color}30 0%,transparent 70%)`, filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
@@ -2262,7 +2825,7 @@ const PlaceholderScreen = ({ title, color="#B44DFF", navigate, goBack }) => (
           <Ic.Zap size={32} color={color}/>
         </div>
         <p style={{ margin:"0 0 8px", fontSize:20, fontWeight:700, color:"#FFFFFF" }}>{title}</p>
-        <p style={{ margin:"0 0 24px", fontSize:14, color:"#888888", lineHeight:1.6 }}>Disponible en los artifacts individuales.</p>
+        <p style={{ margin:"0 0 24px", fontSize:14, color:"#888888", lineHeight:1.6 }}>Esta sección está en desarrollo y estará disponible muy pronto. 🚀</p>
         <button className="tap" onClick={goBack} style={{ padding:"12px 28px", borderRadius:100, background:"linear-gradient(135deg,#8B00FF,#6600CC)", border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer" }}>
           ← Volver
         </button>
@@ -3050,9 +3613,9 @@ export default function FinApp() {
       case "presupuestos":  return <PresupuestosScreen state={appState} setAppState={setAppState} navigate={navigate} goBack={goBack}/>;
       case "deudas":        return <GestorDeudas {...props}/>;
       case "suscripciones": return <SuscripcionesScreen state={appState} setAppState={setAppState} navigate={navigate} goBack={goBack}/>;
-      case "categorias":    return <PlaceholderScreen title="Categorías"       color={C.blue}   navigate={navigate} goBack={goBack}/>;
-      case "cambio":        return <PlaceholderScreen title="Cambio de Divisas" color={C.green} navigate={navigate} goBack={goBack}/>;
-      case "transferencia": return <PlaceholderScreen title="Transferencia"    color={C.blue}   navigate={navigate} goBack={goBack}/>;
+      case "categorias":    return <CategoriasScreen state={appState} setAppState={setAppState} navigate={navigate} goBack={goBack}/>;
+      case "cambio":        return <CambioDivisasScreen state={appState} navigate={navigate} goBack={goBack}/>;
+      case "transferencia": return <TransferenciaScreen state={appState} setAppState={setAppState} navigate={navigate} goBack={goBack}/>;
       default:              return <Dashboard {...props}/>;
     }
   };

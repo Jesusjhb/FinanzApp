@@ -52,6 +52,31 @@ const Ic = {
   Edit:    (p) => <S {...p}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></S>,
 };
 
+// ─── ICON RESOLVER (survives localStorage serialization) ─────────────────────
+const IC_MAP = {
+  Home:Ic.Home, Swap:Ic.Swap, Wallet:Ic.Wallet, User2:Ic.User2, Plus:Ic.Plus,
+  Back:Ic.Back, ChevR:Ic.ChevR, Bell:Ic.Bell, Search:Ic.Search, TrendUp:Ic.TrendUp,
+  TrendDn:Ic.TrendDn, ArrowUp:Ic.ArrowUp, ArrowDn:Ic.ArrowDn, Eye:Ic.Eye, EyeOff:Ic.EyeOff,
+  Refresh:Ic.Refresh, Zap:Ic.Zap, Food:Ic.Food, Car:Ic.Car, Shop:Ic.Shop,
+  Bitcoin:Ic.Bitcoin, Dollar:Ic.Dollar, X:Ic.X, Check:Ic.Check, Piggy:Ic.Piggy,
+  BarChart:Ic.BarChart, Calendar:Ic.Calendar, Debt:Ic.Debt, Grid:Ic.Grid, Edit:Ic.Edit,
+};
+const resolveIcon = (iconOrKey) => {
+  if(typeof iconOrKey === "function") return iconOrKey;
+  if(typeof iconOrKey === "string" && IC_MAP[iconOrKey]) return IC_MAP[iconOrKey];
+  return Ic.Wallet;
+};
+const CAT_MAP = {
+  alimentacion:{ icon:"Food",    color:"#FF6B35" },
+  transporte:  { icon:"Car",     color:"#2196F3" },
+  servicios:   { icon:"Zap",     color:"#FFB800" },
+  compras:     { icon:"Shop",    color:"#FF3D57" },
+  ingresos:    { icon:"Wallet",  color:"#00E676" },
+  crypto:      { icon:"Bitcoin", color:"#FFB800" },
+  salud:       { icon:"Zap",     color:"#00B4D8" },
+  ocio:        { icon:"Dollar",  color:"#B44DFF" },
+};
+
 // ─── GLOBAL APP STATE ─────────────────────────────────────────────────────────
 const INITIAL_STATE = {
   user:     { nombre:"Demo", email:"", moneda:"ARS" },
@@ -177,6 +202,25 @@ const Dashboard = ({ state, navigate, setAppState }) => {
   const [cur,      setCur]      = useState(state.user?.moneda||"ARS");
   const [hidden,   setHidden]   = useState(false);
   const [loading,  setLoading]  = useState(true);
+  const [showNotif, setShowNotif] = useState(false);
+
+  // Build notification items from real data
+  const buildNotifs = () => {
+    const notifs = [];
+    // Budget alerts
+    (state.presupuestos||[]).forEach(p=>{
+      const cat = CATS_PRESUP.find(c=>c.key===p.cat);
+      const pct = p.limite>0 ? (p.gastado/p.limite)*100 : 0;
+      if(pct>=90) notifs.push({ id:"b-"+p.cat, text:`${cat?.label||p.cat} al ${Math.round(pct)}% del límite`, type:"warning", icon:"⚠️" });
+      if(p.gastado>p.limite) notifs.push({ id:"bx-"+p.cat, text:`Excediste el presupuesto de ${cat?.label||p.cat}`, type:"error", icon:"🚨" });
+    });
+    // Recent txs
+    (state.txs||[]).slice(0,3).forEach(tx=>{
+      notifs.push({ id:"t-"+tx.id, text:`${tx.positive?"Ingreso":"Gasto"}: ${tx.name} · ${fmtBal(Math.abs(tx.amount),tx.cur)}`, type:"info", icon:tx.positive?"💰":"💸" });
+    });
+    if(notifs.length===0) notifs.push({ id:"empty", text:"No hay notificaciones nuevas", type:"info", icon:"✨" });
+    return notifs;
+  };
   const [showTxLocal, setShowTxLocal] = useState(false);
   const [prevCur,  setPrevCur]  = useState("ARS");
 
@@ -221,7 +265,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
           <button className="tap" onClick={()=>setHidden(h=>!h)} style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             {hidden?<Ic.EyeOff size={17} color={C.g2}/>:<Ic.Eye size={17} color={C.g2}/>}
           </button>
-          <button className="tap" onClick={()=>setShowTxLocal(true)} style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", position:"relative" }}>
+          <button className="tap" onClick={()=>setShowNotif(s=>!s)} style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", position:"relative" }}>
             <Ic.Bell size={17} color={C.g2}/>
             <div style={{ position:"absolute", top:8, right:8, width:6, height:6, borderRadius:"50%", background:C.accent, border:`1.5px solid ${C.bg}` }}/>
           </button>
@@ -297,7 +341,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
               {state.txs.slice(0,4).map((tx,i)=>(
                 <div key={tx.id} className="tap" style={{ display:"flex", alignItems:"center", gap:16, padding:"14px 0", borderBottom:i<3?"1px solid rgba(255,255,255,0.05)":"none", cursor:"pointer", opacity:i===3?0.18:i===2?0.48:i===1?0.75:1, animation:`fadeUp 0.35s ease ${i*0.07}s both` }}>
                   <div style={{ width:46, height:46, borderRadius:15, background:`${tx.color}13`, border:`1px solid ${tx.color}20`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                    <tx.Icon size={19} color={tx.color}/>
+                    {(()=>{ const TxIcon=resolveIcon(tx.icon||tx.Icon); return <TxIcon size={19} color={tx.color}/>; })()}
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
                     <p style={{ margin:0, fontSize:15, fontWeight:600, color:C.white, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{tx.name}</p>
@@ -333,7 +377,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
                     {near&&!over && <div style={{ position:"absolute", left:0, top:0, bottom:0, width:3, borderRadius:"20px 0 0 20px", background:C.yellow }}/>}
                     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:12 }}>
                       <div style={{ width:32, height:32, borderRadius:11, background:`${catInfo.color}16`, display:"flex", alignItems:"center", justifyContent:"center" }}>
-                        <catInfo.Icon size={15} color={catInfo.color}/>
+                        {(()=>{ const PIc=catInfo.Icon||Ic.Wallet; return <PIc size={15} color={catInfo.color}/>; })()}
                       </div>
                       <span style={{ fontSize:11, fontWeight:800, color:over?C.red:near?C.yellow:C.g2 }}>{Math.round(pct)}%{over?" 🚨":near?" ⚡":""}</span>
                     </div>
@@ -373,6 +417,24 @@ const Dashboard = ({ state, navigate, setAppState }) => {
       </div>
     </div>
     </PullToRefresh>
+    {/* Notification Panel */}
+    {showNotif && (
+      <>
+        <div onClick={()=>setShowNotif(false)} style={{ position:"fixed", inset:0, zIndex:400, background:"rgba(0,0,0,0.5)" }}/>
+        <div style={{ position:"fixed", top:100, right:"calc(50% - 170px)", width:320, maxWidth:"90vw", zIndex:401, background:"#111", border:`1px solid ${C.border}`, borderRadius:20, padding:"16px 18px", boxShadow:"0 20px 60px rgba(0,0,0,0.8)", animation:"fadeUp 0.3s ease", fontFamily:"'Montserrat',sans-serif" }}>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
+            <p style={{ margin:0, fontSize:15, fontWeight:700, color:C.white }}>Notificaciones</p>
+            <button className="tap" onClick={()=>setShowNotif(false)} style={{ background:"none", border:"none", cursor:"pointer" }}><Ic.X size={16} color={C.g2}/></button>
+          </div>
+          {buildNotifs().map(n=>(
+            <div key={n.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 0", borderBottom:`1px solid ${C.border}` }}>
+              <span style={{ fontSize:18 }}>{n.icon}</span>
+              <p style={{ margin:0, fontSize:12, color:n.type==="error"?C.red:n.type==="warning"?C.yellow:C.g1, fontWeight:500, lineHeight:1.4 }}>{n.text}</p>
+            </div>
+          ))}
+        </div>
+      </>
+    )}
     {/* Modal tx local desde acciones rápidas */}
     {showTxLocal && (
       <AgregarTx
@@ -380,11 +442,10 @@ const Dashboard = ({ state, navigate, setAppState }) => {
         tipoInicial={typeof showTxLocal==="string" ? showTxLocal : "ingreso"}
         onClose={()=>setShowTxLocal(false)}
         onSave={(tx)=>{
-          const catMap = { alimentacion:{Icon:Ic.Food,color:"#FF6B35"}, transporte:{Icon:Ic.Car,color:C.blue}, servicios:{Icon:Ic.Zap,color:C.yellow}, compras:{Icon:Ic.Shop,color:C.red}, ingresos:{Icon:Ic.Wallet,color:C.green}, crypto:{Icon:Ic.Bitcoin,color:C.yellow}, salud:{Icon:Ic.Zap,color:"#00B4D8"}, ocio:{Icon:Ic.Dollar,color:C.accentL} };
-          const catInfo = catMap[tx.cat]||{Icon:Ic.Wallet,color:C.accentL};
+          const catInfo = CAT_MAP[tx.cat]||{icon:"Wallet",color:C.accentL};
           const cuenta  = state.cuentas.find(c=>c.id===tx.cuenta);
           const moneda  = cuenta?.moneda||"ARS";
-          const newTx   = { id:Date.now(), name:tx.etiqueta||tx.cat||"Transacción", cat:tx.cat, amount:tx.tipo==="gasto"?-tx.monto:tx.monto, cur:moneda, time:"Ahora", positive:tx.tipo==="ingreso", Icon:catInfo.Icon, color:catInfo.color };
+          const newTx   = { id:Date.now(), name:tx.etiqueta||tx.cat||"Transacción", cat:tx.cat, amount:tx.tipo==="gasto"?-tx.monto:tx.monto, cur:moneda, time:"Ahora", positive:tx.tipo==="ingreso", icon:catInfo.icon, color:catInfo.color };
           setAppState(s=>({ ...s, txs:[newTx,...s.txs], cuentas:s.cuentas.map(c=>c.id!==tx.cuenta?c:{...c,saldo:c.saldo+(tx.tipo==="gasto"?-tx.monto:tx.monto)}), presupuestos:tx.tipo==="gasto"&&moneda==="ARS"?s.presupuestos.map(p=>p.cat===tx.cat?{...p,gastado:p.gastado+tx.monto}:p):s.presupuestos }));
           setShowTxLocal(false);
         }}
@@ -504,7 +565,7 @@ const Movimientos = ({ state, navigate }) => {
           {filtered.map((tx,i)=>(
             <div key={tx.id} className="tap" style={{ display:"flex", alignItems:"center", gap:14, padding:"13px 0", borderBottom:i<filtered.length-1?"1px solid rgba(255,255,255,0.05)":"none", cursor:"pointer", animation:`fadeUp 0.3s ease ${i*0.04}s both` }}>
               <div style={{ width:44, height:44, borderRadius:14, background:`${tx.color}18`, border:`1px solid ${tx.color}25`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                <tx.Icon size={18} color={tx.color}/>
+                {(()=>{ const TxIcon=resolveIcon(tx.icon||tx.Icon); return <TxIcon size={18} color={tx.color}/>; })()}
               </div>
               <div style={{ flex:1, minWidth:0 }}>
                 <p style={{ margin:0, fontSize:14, fontWeight:600, color:C.white, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{tx.name}</p>
@@ -539,7 +600,7 @@ const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
   const addCuenta = () => {
     if(!nueva.nombre.trim()) { setErrorNueva("Poné un nombre para la cuenta"); return; }
     setErrorNueva("");
-    setCuentas(cs=>[...cs,{ id:nueva.nombre.toLowerCase().replace(/\s/g,"-")+Date.now(), nombre:nueva.nombre.trim(), moneda:nueva.moneda, saldo:0, color:nueva.color, Icon:Ic.Wallet }]);
+    setCuentas(cs=>[...cs,{ id:nueva.nombre.toLowerCase().replace(/\s/g,"-")+Date.now(), nombre:nueva.nombre.trim(), moneda:nueva.moneda, saldo:0, color:nueva.color, icon:"Wallet" }]);
     setNueva({nombre:"", moneda:state.user?.moneda||"ARS", color:"#B44DFF"});
     setShowAdd(false);
   };
@@ -611,11 +672,23 @@ const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
           </div>
         )}
         <div style={{ padding:"20px 24px 0", display:"flex", flexDirection:"column", gap:10 }}>
+          {cuentas.length===0 && !showAdd && (
+            <div style={{ textAlign:"center", padding:"50px 20px 40px" }}>
+              <div style={{ width:64, height:64, borderRadius:22, background:"rgba(139,0,255,0.1)", border:`1px solid rgba(139,0,255,0.2)`, display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 16px" }}>
+                <Ic.Wallet size={28} color={C.accentL}/>
+              </div>
+              <p style={{ margin:"0 0 6px", fontSize:18, fontWeight:700, color:C.white }}>Sin cuentas todavía</p>
+              <p style={{ margin:"0 0 20px", fontSize:13, color:C.g2, lineHeight:1.5 }}>Creá tu primera cuenta para empezar a registrar movimientos.</p>
+              <button className="tap" onClick={()=>setShowAdd(true)} style={{ padding:"12px 28px", borderRadius:100, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:`0 0 16px ${C.accentG}` }}>
+                + Crear cuenta
+              </button>
+            </div>
+          )}
           {cuentas.map((c,i)=>(
             <div key={c.id} className="tap" style={{ background:"rgba(255,255,255,0.04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid rgba(255,255,255,0.09)", borderRadius:22, padding:"18px 20px", cursor:"pointer", animation:`fadeUp 0.35s ease ${i*0.05}s both` }}>
               <div style={{ display:"flex", alignItems:"center", gap:14 }}>
                 <div style={{ width:48, height:48, borderRadius:16, background:`${c.color}18`, border:`1.5px solid ${c.color}40`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                  <c.Icon size={22} color={c.color}/>
+                  {(()=>{ const CIcon=resolveIcon(c.icon||c.Icon); return <CIcon size={22} color={c.color}/>; })()}
                 </div>
                 <div style={{ flex:1 }}>
                   <p style={{ margin:"0 0 4px", fontSize:15, fontWeight:600, color:"#FFFFFF" }}>{c.nombre}</p>
@@ -815,7 +888,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
         </div>
         <p style={{ margin:0, fontSize:13, color:C.g2 }}>{tipoA.label} · {fmtDisplay()} · {cuenta?.nombre}</p>
       </div>
-      <button className="tap" onClick={()=>{ onSave({tipo,monto:montoNum,moneda:cur,cat,etiqueta:chips.join(", "),cuenta:cuentaId}); onClose(); }} style={{ padding:"14px 40px", borderRadius:100, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", boxShadow:`0 0 24px ${C.accentG}` }}>
+      <button className="tap" onClick={()=>{ onSave({tipo,monto:montoNum,moneda:cur,cat,etiqueta:chips.join(", "),cuenta:cuentaId}); setTimeout(onClose, 50); }} style={{ padding:"14px 40px", borderRadius:100, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", boxShadow:`0 0 24px ${C.accentG}` }}>
         Volver al inicio
       </button>
     </div>
@@ -861,7 +934,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
 
         {/* ── STEP: ELEGIR CUENTA ── */}
         {step==="cuenta" && (
-          <div style={{ flex:1, overflow:"auto", padding:"20px 24px 32px" }}>
+          <div style={{ flex:1, overflow:"auto", padding:"20px 24px 100px" }}>
             <p style={{ margin:"0 0 14px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Cuenta</p>
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
               {state.cuentas?.map(c=>(
@@ -871,7 +944,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
                   boxShadow:cuentaId===c.id?`0 0 20px ${c.color}20`:"none",
                 }}>
                   <div style={{ width:44, height:44, borderRadius:14, background:`${c.color}18`, border:`1.5px solid ${c.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                    <c.Icon size={20} color={c.color}/>
+                    {(()=>{ const CIcon=resolveIcon(c.icon||c.Icon); return <CIcon size={20} color={c.color}/>; })()}
                   </div>
                   <div style={{ flex:1 }}>
                     <p style={{ margin:0, fontSize:15, fontWeight:600, color:cuentaId===c.id?C.white:C.g1 }}>{c.nombre}</p>
@@ -2517,8 +2590,8 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
         return c;
       }),
       txs: [
-        { id:Date.now(),   name:`→ ${toCuenta.nombre}`,   cat:"Transferencia", time:"Hoy", amount:montoNum, positive:false, cur:fromCuenta.moneda, color:"#26A17B", Icon:Ic.Swap, cuenta:fromId },
-        { id:Date.now()+1, name:`← ${fromCuenta.nombre}`, cat:"Transferencia", time:"Hoy", amount:montoNum, positive:true,  cur:toCuenta.moneda,   color:"#26A17B", Icon:Ic.Swap, cuenta:toId },
+        { id:Date.now(),   name:`→ ${toCuenta.nombre}`,   cat:"Transferencia", time:"Hoy", amount:montoNum, positive:false, cur:fromCuenta.moneda, color:"#26A17B", icon:"Swap", cuenta:fromId },
+        { id:Date.now()+1, name:`← ${fromCuenta.nombre}`, cat:"Transferencia", time:"Hoy", amount:montoNum, positive:true,  cur:toCuenta.moneda,   color:"#26A17B", icon:"Swap", cuenta:toId },
         ...s.txs,
       ],
     }));
@@ -3561,17 +3634,7 @@ export default function FinApp() {
   }, [history]);
 
   const handleSaveTx = (tx) => {
-    const catMap = {
-      alimentacion:{ Icon:Ic.Food,    color:"#FF6B35" },
-      transporte:  { Icon:Ic.Car,     color:C.blue    },
-      servicios:   { Icon:Ic.Zap,     color:C.yellow  },
-      compras:     { Icon:Ic.Shop,    color:C.red     },
-      ingresos:    { Icon:Ic.Wallet,  color:C.green   },
-      crypto:      { Icon:Ic.Bitcoin, color:C.yellow  },
-      salud:       { Icon:Ic.Zap,     color:"#00B4D8" },
-      ocio:        { Icon:Ic.Dollar,  color:C.accentL },
-    };
-    const catInfo = catMap[tx.cat] || { Icon:Ic.Wallet, color:C.accentL };
+    const catInfo = CAT_MAP[tx.cat] || { icon:"Wallet", color:C.accentL };
     const cuenta  = appState.cuentas.find(c=>c.id===tx.cuenta);
     const moneda  = cuenta?.moneda || tx.moneda || "ARS";
 
@@ -3583,7 +3646,7 @@ export default function FinApp() {
       cur:      moneda,
       time:     "Ahora",
       positive: tx.tipo==="ingreso",
-      Icon:     catInfo.Icon,
+      icon:     catInfo.icon,
       color:    catInfo.color,
     };
 

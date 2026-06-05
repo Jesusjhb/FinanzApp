@@ -2,10 +2,10 @@ import { useState, useEffect, useRef, useCallback } from "react";
 
 // ─── DESIGN TOKENS ───────────────────────────────────────────────────────────
 const C = {
-  bg:"#050505", accent:"#8B00FF", accentB:"#6600CC", accentG:"rgba(139,0,255,0.5)",
+  bg:"var(--bg)", accent:"#8B00FF", accentB:"#6600CC", accentG:"rgba(139,0,255,0.5)",
   accentS:"rgba(139,0,255,0.12)", accentL:"#B44DFF", accentXL:"#D699FF",
-  white:"#FFFFFF", g1:"#CCCCCC", g2:"#888888", g3:"#444444", g4:"rgba(255,255,255,0.06)",
-  border:"rgba(255,255,255,0.08)", borderL:"rgba(255,255,255,0.14)",
+  white:"var(--ink)", g1:"var(--ink-2)", g2:"var(--ink-3)", g3:"var(--ink-4)", g4:"var(--w06)",
+  border:"var(--border)", borderL:"var(--border-strong)",
   green:"#00E676", greenS:"rgba(0,230,118,0.12)",
   red:"#FF3D57",   redS:"rgba(255,61,87,0.12)",
   yellow:"#FFB800",yellowS:"rgba(255,184,0,0.12)",
@@ -50,6 +50,28 @@ const Ic = {
   Debt:    (p) => <S {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></S>,
   Grid:    (p) => <S {...p}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></S>,
   Edit:    (p) => <S {...p}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></S>,
+  Sun:     (p) => <S {...p}><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></S>,
+  Moon:    (p) => <S {...p}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></S>,
+};
+
+// ─── THEME TOGGLE (claro/oscuro vía data-theme en <html>) ─────────────────────
+const ThemeToggle = ({ size=40 }) => {
+  const [theme, setTheme] = useState(()=>{
+    try { return localStorage.getItem("finapp_theme") || "dark"; } catch { return "dark"; }
+  });
+  const flip = () => {
+    const next = theme==="dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem("finapp_theme", next);
+      document.documentElement.setAttribute("data-theme", next);
+    } catch {}
+  };
+  return (
+    <button className="tap" onClick={flip} aria-label="Cambiar tema" style={{ width:size, height:size, borderRadius:13, background:"var(--w05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+      {theme==="dark" ? <Ic.Sun size={17} color={C.g2}/> : <Ic.Moon size={17} color={C.g2}/>}
+    </button>
+  );
 };
 
 // ─── ICON RESOLVER (survives localStorage serialization) ─────────────────────
@@ -95,10 +117,10 @@ const fmtBal  = (n,c) => c==="ARS"?fmtARS(n):c==="USD"?fmtUSD(n):c==="USDT"?`${M
 // ─── GLASS ───────────────────────────────────────────────────────────────────
 const Glass = ({ children, style={}, onClick }) => (
   <div onClick={onClick} style={{
-    background:"rgba(255,255,255,0.04)",
+    background:"var(--w04)",
     backdropFilter:"blur(24px) saturate(180%)",
     WebkitBackdropFilter:"blur(24px) saturate(180%)",
-    border:"1px solid rgba(255,255,255,0.09)",
+    border:"1px solid var(--w09)",
     borderRadius:22, ...style,
   }}>{children}</div>
 );
@@ -113,7 +135,7 @@ const PageTransition = ({ children, id, direction="forward" }) => {
 
   return (
     <div style={{
-      position:"absolute", inset:0,
+      position:"relative",
       transform: visible ? "translateX(0)" : direction==="forward" ? "translateX(100%)" : "translateX(-30%)",
       opacity: visible ? 1 : 0,
       transition:"transform 0.35s cubic-bezier(0.32,0.72,0,1), opacity 0.25s ease",
@@ -136,7 +158,7 @@ const BottomNav = ({ active, navigate, onFab }) => {
 
   return (
     <div style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:390, zIndex:200 }}>
-      <div style={{ background:"rgba(5,5,5,0.94)", backdropFilter:"blur(40px) saturate(180%)", WebkitBackdropFilter:"blur(40px) saturate(180%)", borderTop:"1px solid rgba(255,255,255,0.06)", display:"flex", alignItems:"center", padding:"10px 4px 26px" }}>
+      <div style={{ background:"var(--nav-bg)", backdropFilter:"blur(40px) saturate(180%)", WebkitBackdropFilter:"blur(40px) saturate(180%)", borderTop:"1px solid var(--w06)", display:"flex", alignItems:"center", padding:"10px 4px 26px" }}>
         {items.map((item,i)=>{
           if(item.key==="fab") return (
             <div key="fab" style={{ flex:1, display:"flex", justifyContent:"center" }}>
@@ -153,9 +175,9 @@ const BottomNav = ({ active, navigate, onFab }) => {
               {/* Dot activo detrás del ícono */}
               {isActive && <div style={{ position:"absolute", top:2, width:36, height:36, borderRadius:"50%", background:`rgba(139,0,255,0.12)`, transition:"opacity 0.2s" }}/>}
               <div style={{ position:"relative", transition:"transform 0.25s cubic-bezier(0.34,1.56,0.64,1)", transform:isActive?"scale(1.12) translateY(-1px)":"scale(1)" }}>
-                <item.Icon size={22} color={isActive?C.accentXL:"rgba(255,255,255,0.3)"} sw={isActive?2.2:1.5}/>
+                <item.Icon size={22} color={isActive?C.accentXL:"var(--w30)"} sw={isActive?2.2:1.5}/>
               </div>
-              <span style={{ fontSize:10, fontWeight:isActive?700:500, color:isActive?C.accentXL:"rgba(255,255,255,0.3)", letterSpacing:"0.01em", transition:"color 0.2s" }}>{item.label}</span>
+              <span style={{ fontSize:10, fontWeight:isActive?700:500, color:isActive?C.accentXL:"var(--w30)", letterSpacing:"0.01em", transition:"color 0.2s" }}>{item.label}</span>
             </button>
           );
         })}
@@ -188,7 +210,7 @@ const StatusBar = () => {
 };
 const SectionHdr = ({ title, action, onAction }) => (
   <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
-    <span style={{ fontSize:11, fontFamily:"'Montserrat',sans-serif", color:C.g2, letterSpacing:"0.12em" }}>{title}</span>
+    <span style={{ fontSize:11, fontFamily:"'Montserrat',sans-serif", color:C.g1, fontWeight:700, letterSpacing:"0.12em", textTransform:"uppercase" }}>{title}</span>
     {action && <button onClick={onAction} style={{ background:"none", border:"none", color:C.accentL, fontSize:12, fontFamily:"'Montserrat',sans-serif", fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:3 }}>{action} <Ic.ChevR size={12} color={C.accentL}/></button>}
   </div>
 );
@@ -250,7 +272,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
     <>
     <PullToRefresh onRefresh={handleRefresh}>
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:110, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-100, left:"50%", transform:"translateX(-50%)", width:380, height:380, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.38) 0%,transparent 70%)", filter:"blur(12px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-100, left:"50%", transform:"translateX(-50%)", width:380, height:380, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.38) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         {/* TOP BAR */}
@@ -262,10 +284,11 @@ const Dashboard = ({ state, navigate, setAppState }) => {
             <p style={{ margin:0, fontSize:12, color:C.g2, fontWeight:400 }}>Buen día,</p>
             <p style={{ margin:0, fontSize:16, fontWeight:700, color:C.white, letterSpacing:"-0.01em" }}>{state.user.nombre} 👋</p>
           </div>
-          <button className="tap" onClick={()=>setHidden(h=>!h)} style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={()=>setHidden(h=>!h)} style={{ width:40, height:40, borderRadius:13, background:"var(--w05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             {hidden?<Ic.EyeOff size={17} color={C.g2}/>:<Ic.Eye size={17} color={C.g2}/>}
           </button>
-          <button className="tap" onClick={()=>setShowNotif(s=>!s)} style={{ width:40, height:40, borderRadius:13, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", position:"relative" }}>
+          <ThemeToggle/>
+          <button className="tap" onClick={()=>setShowNotif(s=>!s)} style={{ width:40, height:40, borderRadius:13, background:"var(--w05)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", position:"relative" }}>
             <Ic.Bell size={17} color={C.g2}/>
             <div style={{ position:"absolute", top:8, right:8, width:6, height:6, borderRadius:"50%", background:C.accent, border:`1.5px solid ${C.bg}` }}/>
           </button>
@@ -285,16 +308,16 @@ const Dashboard = ({ state, navigate, setAppState }) => {
                 <p style={{ margin:"0 0 16px", fontSize:44, fontWeight:700, color:C.white, letterSpacing:"-0.02em", lineHeight:1 }}>••••••</p>
               ) : (
                 <div style={{ display:"flex", alignItems:"baseline", gap:0, marginBottom:16 }}>
-                  <span style={{ fontSize:20, fontWeight:600, color:"rgba(255,255,255,0.4)", marginRight:4, alignSelf:"flex-start", paddingTop:7 }}>
+                  <span style={{ fontSize:20, fontWeight:600, color:"var(--w40)", marginRight:4, alignSelf:"flex-start", paddingTop:7 }}>
                     {cur==="ARS"?"$":cur==="USD"?"USD":cur==="USDT"?"₮":"₿"}
                   </span>
                   <span key={`${cur}-int`} className="num-change" style={{ fontSize:cur==="ARS"?44:48, fontWeight:800, color:C.white, letterSpacing:"-0.03em", lineHeight:1 }}>
                     {cur==="BTC" ? b.total.toFixed(5).split(".")[0] : Math.floor(b.total).toLocaleString("es-AR")}
                   </span>
-                  <span style={{ fontSize:cur==="ARS"?26:28, fontWeight:700, color:"rgba(255,255,255,0.25)", letterSpacing:"-0.03em", lineHeight:1 }}>
+                  <span style={{ fontSize:cur==="ARS"?26:28, fontWeight:700, color:"var(--w25)", letterSpacing:"-0.03em", lineHeight:1 }}>
                     {cur==="BTC" ? `.${b.total.toFixed(5).split(".")[1]}` : `,${String(Math.round((b.total%1)*100)).padStart(2,"0")}`}
                   </span>
-                  <span style={{ fontSize:11, fontWeight:600, color:"rgba(255,255,255,0.3)", marginLeft:10, letterSpacing:"0.08em", alignSelf:"flex-end", paddingBottom:5 }}>{cur}</span>
+                  <span style={{ fontSize:11, fontWeight:600, color:"var(--w30)", marginLeft:10, letterSpacing:"0.08em", alignSelf:"flex-end", paddingBottom:5 }}>{cur}</span>
                 </div>
               )}
               {!hidden && b.cf!==0 && (
@@ -310,7 +333,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
         {/* CURRENCY PILLS */}
         <div style={{ display:"flex", gap:8, padding:"0 24px 28px", animation:"fadeUp 0.4s ease 0.15s both" }}>
           {["ARS","USD","USDT","BTC"].map(c=>(
-            <button key={c} className="tap" onClick={()=>handleCurrencyChange(c)} style={{ padding:"7px 18px", borderRadius:100, cursor:"pointer", fontSize:12, fontWeight:700, border:c===cur?`1.5px solid ${C.accentL}`:`1px solid rgba(255,255,255,0.09)`, background:c===cur?C.accentS:"transparent", color:c===cur?C.accentXL:"rgba(255,255,255,0.35)", boxShadow:c===cur?`0 0 16px ${C.accentG}`:"none", transition:"all 0.25s cubic-bezier(0.34,1.56,0.64,1)", letterSpacing:"0.04em" }}>{c}</button>
+            <button key={c} className="tap" onClick={()=>handleCurrencyChange(c)} style={{ padding:"7px 18px", borderRadius:100, cursor:"pointer", fontSize:12, fontWeight:700, border:c===cur?`1.5px solid ${C.accentL}`:`1px solid var(--w09)`, background:c===cur?C.accentS:"transparent", color:c===cur?C.accentXL:"var(--w35)", boxShadow:c===cur?`0 0 16px ${C.accentG}`:"none", transition:"all 0.25s cubic-bezier(0.34,1.56,0.64,1)", letterSpacing:"0.04em" }}>{c}</button>
           ))}
         </div>
         {/* ACCIONES */}
@@ -326,7 +349,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
                 <div style={{ width:52, height:52, borderRadius:18, background:`${a.color}10`, border:`1px solid ${a.color}20`, display:"flex", alignItems:"center", justifyContent:"center" }}>
                   <a.Icon size={20} color={a.color}/>
                 </div>
-                <span style={{ fontSize:11, color:"rgba(255,255,255,0.4)", fontWeight:500 }}>{a.label}</span>
+                <span style={{ fontSize:11, color:"var(--w40)", fontWeight:500 }}>{a.label}</span>
               </button>
             ))}
           </div>
@@ -339,17 +362,17 @@ const Dashboard = ({ state, navigate, setAppState }) => {
           ) : (
             <div style={{ position:"relative" }}>
               {state.txs.slice(0,4).map((tx,i)=>(
-                <div key={tx.id} className="tap" style={{ display:"flex", alignItems:"center", gap:16, padding:"14px 0", borderBottom:i<3?"1px solid rgba(255,255,255,0.05)":"none", cursor:"pointer", opacity:i===3?0.18:i===2?0.48:i===1?0.75:1, animation:`fadeUp 0.35s ease ${i*0.07}s both` }}>
+                <div key={tx.id} className="tap" style={{ display:"flex", alignItems:"center", gap:16, padding:"14px 0", borderBottom:i<3?"1px solid var(--w05)":"none", cursor:"pointer", opacity:i===3?0.18:i===2?0.48:i===1?0.75:1, animation:`fadeUp 0.35s ease ${i*0.07}s both` }}>
                   <div style={{ width:46, height:46, borderRadius:15, background:`${tx.color}13`, border:`1px solid ${tx.color}20`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                     {(()=>{ const TxIcon=resolveIcon(tx.icon||tx.Icon); return <TxIcon size={19} color={tx.color}/>; })()}
                   </div>
                   <div style={{ flex:1, minWidth:0 }}>
                     <p style={{ margin:0, fontSize:15, fontWeight:600, color:C.white, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{tx.name}</p>
-                    <p style={{ margin:"3px 0 0", fontSize:12, color:"rgba(255,255,255,0.32)", fontWeight:400 }}>{tx.cat} · {tx.time}</p>
+                    <p style={{ margin:"3px 0 0", fontSize:12, color:"var(--w32)", fontWeight:400 }}>{tx.cat} · {tx.time}</p>
                   </div>
                   <div style={{ textAlign:"right", flexShrink:0 }}>
                     <p style={{ margin:0, fontSize:15, fontWeight:700, color:tx.positive?C.green:C.white }}>{tx.positive?"+":"-"}{fmtBal(tx.amount,tx.cur)}</p>
-                    <p style={{ margin:"3px 0 0", fontSize:10, color:"rgba(255,255,255,0.22)", textTransform:"uppercase", letterSpacing:"0.08em" }}>{tx.cur}</p>
+                    <p style={{ margin:"3px 0 0", fontSize:10, color:"var(--w22)", textTransform:"uppercase", letterSpacing:"0.08em" }}>{tx.cur}</p>
                   </div>
                 </div>
               ))}
@@ -372,7 +395,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
                 const over = p.gastado>p.limite;
                 const near = !over && pct>=75;
                 return (
-                  <div key={p.id||idx} className="tap" onClick={()=>navigate("presupuestos")} style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${over?"rgba(255,61,87,0.25)":near?"rgba(255,184,0,0.2)":"rgba(255,255,255,0.07)"}`, borderRadius:20, padding:"16px", cursor:"pointer", animation:`fadeUp 0.4s ease ${0.08+idx*0.07}s both`, position:"relative", overflow:"hidden" }}>
+                  <div key={p.id||idx} className="tap" onClick={()=>navigate("presupuestos")} style={{ background:"var(--w04)", border:`1px solid ${over?"rgba(255,61,87,0.25)":near?"rgba(255,184,0,0.2)":"var(--w07)"}`, borderRadius:20, padding:"16px", cursor:"pointer", animation:`fadeUp 0.4s ease ${0.08+idx*0.07}s both`, position:"relative", overflow:"hidden" }}>
                     {over && <div style={{ position:"absolute", left:0, top:0, bottom:0, width:3, borderRadius:"20px 0 0 20px", background:C.red }}/>}
                     {near&&!over && <div style={{ position:"absolute", left:0, top:0, bottom:0, width:3, borderRadius:"20px 0 0 20px", background:C.yellow }}/>}
                     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:12 }}>
@@ -382,12 +405,12 @@ const Dashboard = ({ state, navigate, setAppState }) => {
                       <span style={{ fontSize:11, fontWeight:800, color:over?C.red:near?C.yellow:C.g2 }}>{Math.round(pct)}%{over?" 🚨":near?" ⚡":""}</span>
                     </div>
                     <p style={{ margin:"0 0 10px", fontSize:12, fontWeight:700, color:C.white, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{catInfo.label}</p>
-                    <div style={{ height:3, borderRadius:100, background:"rgba(255,255,255,0.07)", overflow:"hidden", marginBottom:8 }}>
+                    <div style={{ height:3, borderRadius:100, background:"var(--w07)", overflow:"hidden", marginBottom:8 }}>
                       <div style={{ height:"100%", width:`${pct}%`, borderRadius:100, background:over?C.red:near?C.yellow:catInfo.color, transition:"width 0.9s cubic-bezier(0.34,1.56,0.64,1)" }}/>
                     </div>
                     <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
-                      <span style={{ fontSize:11, fontWeight:700, color:over?C.red:"rgba(255,255,255,0.65)" }}>$ {p.gastado.toLocaleString("es-AR")}</span>
-                      <span style={{ fontSize:10, color:"rgba(255,255,255,0.22)" }}>$ {p.limite.toLocaleString("es-AR")}</span>
+                      <span style={{ fontSize:11, fontWeight:700, color:over?C.red:"var(--w65)" }}>$ {p.gastado.toLocaleString("es-AR")}</span>
+                      <span style={{ fontSize:10, color:"var(--w22)" }}>$ {p.limite.toLocaleString("es-AR")}</span>
                     </div>
                   </div>
                 );
@@ -405,7 +428,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
               {label:"Suscripciones", Icon:Ic.Calendar, color:C.yellow,  screen:"suscripciones"},
               {label:"Cambio",        Icon:Ic.Swap,     color:C.green,   screen:"cambio"},
             ].map((tool,idx)=>(
-              <div key={tool.label} className="tap" onClick={()=>navigate(tool.screen)} style={{ background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:20, padding:"18px 16px", cursor:"pointer", animation:`fadeUp 0.35s ease ${0.05+idx*0.06}s both` }}>
+              <div key={tool.label} className="tap" onClick={()=>navigate(tool.screen)} style={{ background:"var(--w04)", border:"1px solid var(--w07)", borderRadius:20, padding:"18px 16px", cursor:"pointer", animation:`fadeUp 0.35s ease ${0.05+idx*0.06}s both` }}>
                 <div style={{ width:38, height:38, borderRadius:13, background:`${tool.color}13`, display:"flex", alignItems:"center", justifyContent:"center", marginBottom:12 }}>
                   <tool.Icon size={19} color={tool.color}/>
                 </div>
@@ -421,7 +444,7 @@ const Dashboard = ({ state, navigate, setAppState }) => {
     {showNotif && (
       <>
         <div onClick={()=>setShowNotif(false)} style={{ position:"fixed", inset:0, zIndex:400, background:"rgba(0,0,0,0.5)" }}/>
-        <div style={{ position:"fixed", top:100, right:"calc(50% - 170px)", width:320, maxWidth:"90vw", zIndex:401, background:"#111", border:`1px solid ${C.border}`, borderRadius:20, padding:"16px 18px", boxShadow:"0 20px 60px rgba(0,0,0,0.8)", animation:"fadeUp 0.3s ease", fontFamily:"'Montserrat',sans-serif" }}>
+        <div style={{ position:"fixed", top:100, right:"calc(50% - 170px)", width:320, maxWidth:"90vw", zIndex:401, background:"var(--panel)", border:`1px solid ${C.border}`, borderRadius:20, padding:"16px 18px", boxShadow:"0 20px 60px rgba(0,0,0,0.8)", animation:"fadeUp 0.3s ease", fontFamily:"'Montserrat',sans-serif" }}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
             <p style={{ margin:0, fontSize:15, fontWeight:700, color:C.white }}>Notificaciones</p>
             <button className="tap" onClick={()=>setShowNotif(false)} style={{ background:"none", border:"none", cursor:"pointer" }}><Ic.X size={16} color={C.g2}/></button>
@@ -476,7 +499,7 @@ const Movimientos = ({ state, navigate }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.25) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.25) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
 
@@ -523,7 +546,7 @@ const Movimientos = ({ state, navigate }) => {
                   </div>
                 )}
                 {/* Separador */}
-                {monedas.indexOf(m)<monedas.length-1 && <div style={{ height:1, background:"rgba(255,255,255,0.06)", marginTop:16 }}/>}
+                {monedas.indexOf(m)<monedas.length-1 && <div style={{ height:1, background:"var(--w06)", marginTop:16 }}/>}
               </div>
             );
           })}
@@ -539,7 +562,7 @@ const Movimientos = ({ state, navigate }) => {
             const active = t.key===tipo;
             const bg = active
               ? t.color ? `${t.color}18` : `linear-gradient(135deg,${C.accent},${C.accentB})`
-              : "rgba(255,255,255,0.04)";
+              : "var(--w04)";
             const border = active
               ? t.color ? `1.5px solid ${t.color}50` : "none"
               : `1px solid ${C.border}`;
@@ -563,7 +586,7 @@ const Movimientos = ({ state, navigate }) => {
             </div>
           )}
           {filtered.map((tx,i)=>(
-            <div key={tx.id} className="tap" style={{ display:"flex", alignItems:"center", gap:14, padding:"13px 0", borderBottom:i<filtered.length-1?"1px solid rgba(255,255,255,0.05)":"none", cursor:"pointer", animation:`fadeUp 0.3s ease ${i*0.04}s both` }}>
+            <div key={tx.id} className="tap" style={{ display:"flex", alignItems:"center", gap:14, padding:"13px 0", borderBottom:i<filtered.length-1?"1px solid var(--w05)":"none", cursor:"pointer", animation:`fadeUp 0.3s ease ${i*0.04}s both` }}>
               <div style={{ width:44, height:44, borderRadius:14, background:`${tx.color}18`, border:`1px solid ${tx.color}25`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                 {(()=>{ const TxIcon=resolveIcon(tx.icon||tx.Icon); return <TxIcon size={18} color={tx.color}/>; })()}
               </div>
@@ -606,13 +629,13 @@ const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
   };
 
   return (
-    <div style={{ background:"#050505", minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+    <div style={{ background:"var(--bg)", minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <h1 style={{ flex:1, margin:0, fontSize:24, fontWeight:700, color:"#FFFFFF" }}>Cuentas</h1>
-          <button className="tap" onClick={()=>navigate("transferencia")} style={{ display:"flex", alignItems:"center", gap:8, padding:"8px 14px", borderRadius:100, background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.08)", cursor:"pointer" }}>
+          <h1 style={{ flex:1, margin:0, fontSize:24, fontWeight:700, color:"var(--ink)" }}>Cuentas</h1>
+          <button className="tap" onClick={()=>navigate("transferencia")} style={{ display:"flex", alignItems:"center", gap:8, padding:"8px 14px", borderRadius:100, background:"var(--w06)", border:"1px solid var(--w08)", cursor:"pointer" }}>
             <Ic.Swap size={14} color="#888888"/>
             <span style={{ fontSize:12, color:"#888888", fontWeight:600 }}>Transferir</span>
           </button>
@@ -628,20 +651,20 @@ const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
             const label = mon==="ARS"?"pesos":mon==="USD"?"dólares":mon==="USDT"?"USDT":"Bitcoin";
             return <>
               <p style={{ margin:"0 0 4px", fontSize:13, color:"#888888", fontWeight:500 }}>Total en {label}</p>
-              <p style={{ margin:0, fontSize:34, fontWeight:700, color:"#FFFFFF", letterSpacing:"-0.02em", lineHeight:1 }}>{sym} {mon==="BTC"?total.toFixed(5):total.toLocaleString("es-AR")}</p>
+              <p style={{ margin:0, fontSize:34, fontWeight:700, color:"var(--ink)", letterSpacing:"-0.02em", lineHeight:1 }}>{sym} {mon==="BTC"?total.toFixed(5):total.toLocaleString("es-AR")}</p>
             </>;
           })()}
         </div>
         {showAdd && (
           <div style={{ padding:"16px 24px 0", animation:"fadeUp 0.3s ease" }}>
-            <div style={{ background:"rgba(255,255,255,0.04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid rgba(255,255,255,0.09)", borderRadius:22, padding:"20px 18px" }}>
-              <p style={{ margin:"0 0 16px", fontSize:15, fontWeight:700, color:"#FFFFFF" }}>Nueva cuenta</p>
+            <div style={{ background:"var(--w04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid var(--w09)", borderRadius:22, padding:"20px 18px" }}>
+              <p style={{ margin:"0 0 16px", fontSize:15, fontWeight:700, color:"var(--ink)" }}>Nueva cuenta</p>
               <p style={{ margin:"0 0 8px", fontSize:11, color:"#888888", textTransform:"uppercase", letterSpacing:"0.08em" }}>Nombre</p>
-              <input placeholder="Ej: Efectivo, Mercado Pago..." value={nueva.nombre} onChange={e=>setNueva(n=>({...n,nombre:e.target.value}))} style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:12, padding:"12px 14px", color:"#FFFFFF", fontFamily:"Montserrat,sans-serif", fontSize:14, outline:"none", marginBottom:16 }}/>
+              <input placeholder="Ej: Efectivo, Mercado Pago..." value={nueva.nombre} onChange={e=>setNueva(n=>({...n,nombre:e.target.value}))} style={{ width:"100%", background:"var(--w05)", border:"1px solid var(--w08)", borderRadius:12, padding:"12px 14px", color:"var(--ink)", fontFamily:"Montserrat,sans-serif", fontSize:14, outline:"none", marginBottom:16 }}/>
               <p style={{ margin:"0 0 8px", fontSize:11, color:"#888888", textTransform:"uppercase", letterSpacing:"0.08em" }}>Moneda</p>
               <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
                 {MONEDAS.map(m=>(
-                  <button key={m} className="tap" onClick={()=>setNueva(n=>({...n,moneda:m}))} style={{ padding:"6px 16px", borderRadius:100, cursor:"pointer", fontFamily:"Montserrat,sans-serif", fontSize:12, fontWeight:600, border:m===nueva.moneda?"1.5px solid #B44DFF":"1px solid rgba(255,255,255,0.08)", background:m===nueva.moneda?"rgba(139,0,255,0.12)":"rgba(255,255,255,0.04)", color:m===nueva.moneda?"#D699FF":"#888888", transition:"all 0.2s" }}>{m}</button>
+                  <button key={m} className="tap" onClick={()=>setNueva(n=>({...n,moneda:m}))} style={{ padding:"6px 16px", borderRadius:100, cursor:"pointer", fontFamily:"Montserrat,sans-serif", fontSize:12, fontWeight:600, border:m===nueva.moneda?"1.5px solid #B44DFF":"1px solid var(--w08)", background:m===nueva.moneda?"rgba(139,0,255,0.12)":"var(--w04)", color:m===nueva.moneda?"#D699FF":"#888888", transition:"all 0.2s" }}>{m}</button>
                 ))}
               </div>
               <p style={{ margin:"0 0 10px", fontSize:11, color:"#888888", textTransform:"uppercase", letterSpacing:"0.08em" }}>Color</p>
@@ -658,7 +681,7 @@ const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
                     <Ic.Wallet size={18} color={nueva.color}/>
                   </div>
                   <div>
-                    <p style={{ margin:0, fontSize:14, fontWeight:600, color:"#FFFFFF" }}>{nueva.nombre}</p>
+                    <p style={{ margin:0, fontSize:14, fontWeight:600, color:"var(--ink)" }}>{nueva.nombre}</p>
                     <p style={{ margin:0, fontSize:12, color:"#888888" }}>{nueva.moneda} · $ 0</p>
                   </div>
                 </div>
@@ -666,7 +689,7 @@ const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
               {errorNueva && <p style={{ margin:"0 0 10px", fontSize:12, color:C.red, fontWeight:600 }}>⚠️ {errorNueva}</p>}
               <div style={{ display:"flex", gap:8 }}>
                 <button className="tap" onClick={addCuenta} style={{ flex:1, padding:"13px", borderRadius:14, background:"linear-gradient(135deg,#8B00FF,#6600CC)", border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:"0 0 16px rgba(139,0,255,0.5)" }}>Crear cuenta</button>
-                <button className="tap" onClick={()=>{setShowAdd(false);setErrorNueva("");}} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.08)", color:"#CCCCCC", fontSize:13, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
+                <button className="tap" onClick={()=>{setShowAdd(false);setErrorNueva("");}} style={{ flex:1, padding:"13px", borderRadius:14, background:"var(--w06)", border:"1px solid var(--w08)", color:"#CCCCCC", fontSize:13, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
               </div>
             </div>
           </div>
@@ -685,16 +708,16 @@ const CuentasScreen = ({ state, setAppState, navigate, goBack }) => {
             </div>
           )}
           {cuentas.map((c,i)=>(
-            <div key={c.id} className="tap" style={{ background:"rgba(255,255,255,0.04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid rgba(255,255,255,0.09)", borderRadius:22, padding:"18px 20px", cursor:"pointer", animation:`fadeUp 0.35s ease ${i*0.05}s both` }}>
+            <div key={c.id} className="tap" style={{ background:"var(--w04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid var(--w09)", borderRadius:22, padding:"18px 20px", cursor:"pointer", animation:`fadeUp 0.35s ease ${i*0.05}s both` }}>
               <div style={{ display:"flex", alignItems:"center", gap:14 }}>
                 <div style={{ width:48, height:48, borderRadius:16, background:`${c.color}18`, border:`1.5px solid ${c.color}40`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                   {(()=>{ const CIcon=resolveIcon(c.icon||c.Icon); return <CIcon size={22} color={c.color}/>; })()}
                 </div>
                 <div style={{ flex:1 }}>
-                  <p style={{ margin:"0 0 4px", fontSize:15, fontWeight:600, color:"#FFFFFF" }}>{c.nombre}</p>
-                  <span style={{ fontSize:10, color:"#888888", background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:100, padding:"1px 7px" }}>{c.moneda}</span>
+                  <p style={{ margin:"0 0 4px", fontSize:15, fontWeight:600, color:"var(--ink)" }}>{c.nombre}</p>
+                  <span style={{ fontSize:10, color:"#888888", background:"var(--w05)", border:"1px solid var(--w08)", borderRadius:100, padding:"1px 7px" }}>{c.moneda}</span>
                 </div>
-                <p style={{ margin:0, fontSize:16, fontWeight:700, color:"#FFFFFF" }}>
+                <p style={{ margin:0, fontSize:16, fontWeight:700, color:"var(--ink)" }}>
                   {c.moneda==="ARS"?`$ ${c.saldo.toLocaleString("es-AR")}`:c.moneda==="USD"?`USD ${c.saldo}`:c.moneda==="USDT"?`${c.saldo} USDT`:`₿ ${c.saldo}`}
                 </p>
               </div>
@@ -720,13 +743,13 @@ const PerfilScreen = ({ state, navigate, goBack }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
 
         {/* Back + título */}
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", flexShrink:0 }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", flexShrink:0 }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:C.white, fontFamily:"'Montserrat',sans-serif" }}>Perfil</h1>
@@ -903,8 +926,8 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
       <div style={{
         position:"fixed", bottom:0, left:"50%", transform:`translateX(-50%) translateY(${visible?0:"100%"})`,
         width:"100%", maxWidth:390, zIndex:500,
-        background:"#0A0A0A", borderRadius:"28px 28px 0 0",
-        border:"1px solid rgba(255,255,255,0.09)", borderBottom:"none",
+        background:"var(--panel)", borderRadius:"28px 28px 0 0",
+        border:"1px solid var(--w09)", borderBottom:"none",
         boxShadow:"0 -20px 60px rgba(0,0,0,0.8)",
         transition:"transform 0.38s cubic-bezier(0.32,0.72,0,1)",
         maxHeight:"92vh", display:"flex", flexDirection:"column",
@@ -912,12 +935,12 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
       }}>
         {/* Handle + Header */}
         <div style={{ padding:"14px 24px 0", flexShrink:0 }}>
-          <div style={{ width:40, height:4, borderRadius:100, background:"rgba(255,255,255,0.15)", margin:"0 auto 16px" }}/>
+          <div style={{ width:40, height:4, borderRadius:100, background:"var(--w15)", margin:"0 auto 16px" }}/>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
             <h2 style={{ margin:0, fontSize:20, fontWeight:800, color:C.white, letterSpacing:"-0.01em" }}>
               { step==="cuenta"?"Elegí una cuenta": step==="amount"?"¿Cuánto?":"Detalles" }
             </h2>
-            <button className="tap" onClick={handleClose} style={{ width:32, height:32, borderRadius:"50%", background:"rgba(255,255,255,0.07)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <button className="tap" onClick={handleClose} style={{ width:32, height:32, borderRadius:"50%", background:"var(--w07)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
               <Ic.X size={14} color={C.g2}/>
             </button>
           </div>
@@ -925,7 +948,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
           {/* Tipo pills — Ingreso primero */}
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
             {TIPOS.map(t=>(
-              <button key={t.key} className="tap" onClick={()=>setTipo(t.key)} style={{ padding:"10px 0", borderRadius:13, cursor:"pointer", border:"none", background:tipo===t.key?t.bg:"rgba(255,255,255,0.04)", outline:tipo===t.key?`1.5px solid ${t.color}50`:"1px solid rgba(255,255,255,0.08)", transition:"all 0.2s" }}>
+              <button key={t.key} className="tap" onClick={()=>setTipo(t.key)} style={{ padding:"10px 0", borderRadius:13, cursor:"pointer", border:"none", background:tipo===t.key?t.bg:"var(--w04)", outline:tipo===t.key?`1.5px solid ${t.color}50`:"1px solid var(--w08)", transition:"all 0.2s" }}>
                 <span style={{ fontSize:12, fontWeight:700, letterSpacing:"0.08em", color:tipo===t.key?t.color:C.g3 }}>{t.label}</span>
               </button>
             ))}
@@ -939,8 +962,8 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
               {state.cuentas?.map(c=>(
                 <div key={c.id} className="tap" onClick={()=>setCuentaId(c.id)} style={{ display:"flex", alignItems:"center", gap:14, padding:"16px 18px", borderRadius:18, cursor:"pointer", transition:"all 0.2s",
-                  background:cuentaId===c.id?`${c.color}12`:"rgba(255,255,255,0.04)",
-                  border:cuentaId===c.id?`1.5px solid ${c.color}50`:"1px solid rgba(255,255,255,0.07)",
+                  background:cuentaId===c.id?`${c.color}12`:"var(--w04)",
+                  border:cuentaId===c.id?`1.5px solid ${c.color}50`:"1px solid var(--w07)",
                   boxShadow:cuentaId===c.id?`0 0 20px ${c.color}20`:"none",
                 }}>
                   <div style={{ width:44, height:44, borderRadius:14, background:`${c.color}18`, border:`1.5px solid ${c.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
@@ -958,7 +981,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
                 </div>
               ))}
             </div>
-            <button className="tap" onClick={()=>cuentaId&&setStep("amount")} style={{ width:"100%", marginTop:20, padding:"15px", borderRadius:18, border:"none", cursor:cuentaId?"pointer":"default", background:cuentaId?`linear-gradient(135deg,${C.accent},${C.accentB})`:"rgba(255,255,255,0.06)", color:cuentaId?"#fff":C.g3, fontSize:14, fontWeight:700, boxShadow:cuentaId?`0 0 24px ${C.accentG}`:"none", transition:"all 0.3s" }}>
+            <button className="tap" onClick={()=>cuentaId&&setStep("amount")} style={{ width:"100%", marginTop:20, padding:"15px", borderRadius:18, border:"none", cursor:cuentaId?"pointer":"default", background:cuentaId?`linear-gradient(135deg,${C.accent},${C.accentB})`:"var(--w06)", color:cuentaId?"#fff":C.g3, fontSize:14, fontWeight:700, boxShadow:cuentaId?`0 0 24px ${C.accentG}`:"none", transition:"all 0.3s" }}>
               Continuar →
             </button>
           </div>
@@ -987,12 +1010,12 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
             <div style={{ padding:"0 20px 24px", flexShrink:0 }}>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginBottom:12 }}>
                 {KEYS.map(k=>(
-                  <button key={k} className="tap" onClick={()=>handleKey(k)} style={{ height:58, borderRadius:15, cursor:"pointer", background:k==="DEL"?"rgba(255,61,87,0.08)":"rgba(255,255,255,0.05)", border:k==="DEL"?"1px solid rgba(255,61,87,0.15)":`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                  <button key={k} className="tap" onClick={()=>handleKey(k)} style={{ height:58, borderRadius:15, cursor:"pointer", background:k==="DEL"?"rgba(255,61,87,0.08)":"var(--w05)", border:k==="DEL"?"1px solid rgba(255,61,87,0.15)":`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center" }}>
                     <span style={{ fontSize:22, fontWeight:600, color:k==="DEL"?C.red:C.white }}>{k==="DEL"?"⌫":k}</span>
                   </button>
                 ))}
               </div>
-              <button className="tap" onClick={()=>canContinue&&setStep("details")} style={{ width:"100%", padding:"15px", borderRadius:18, border:"none", cursor:canContinue?"pointer":"default", background:canContinue?`linear-gradient(135deg,${C.accent},${C.accentB})`:"rgba(255,255,255,0.06)", color:canContinue?"#fff":C.g3, fontSize:14, fontWeight:700, boxShadow:canContinue?`0 0 24px ${C.accentG}`:"none", transition:"all 0.3s" }}>
+              <button className="tap" onClick={()=>canContinue&&setStep("details")} style={{ width:"100%", padding:"15px", borderRadius:18, border:"none", cursor:canContinue?"pointer":"default", background:canContinue?`linear-gradient(135deg,${C.accent},${C.accentB})`:"var(--w06)", color:canContinue?"#fff":C.g3, fontSize:14, fontWeight:700, boxShadow:canContinue?`0 0 24px ${C.accentG}`:"none", transition:"all 0.3s" }}>
                 Continuar →
               </button>
             </div>
@@ -1003,25 +1026,25 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
         {step==="details" && (
           <div style={{ flex:1, overflow:"auto", padding:"16px 24px 32px" }}>
             {/* Resumen */}
-            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:16, padding:"12px 16px", marginBottom:20 }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:16, padding:"12px 16px", marginBottom:20 }}>
               <div>
                 <p style={{ margin:0, fontSize:10, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em", marginBottom:2 }}>{tipoA.label} · {cuenta?.nombre}</p>
                 <p style={{ margin:0, fontSize:22, fontWeight:700, color:tipoA.color }}>{fmtDisplay()}</p>
               </div>
-              <button className="tap" onClick={()=>setStep("amount")} style={{ background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, borderRadius:10, padding:"5px 12px", cursor:"pointer" }}>
+              <button className="tap" onClick={()=>setStep("amount")} style={{ background:"var(--w06)", border:`1px solid ${C.border}`, borderRadius:10, padding:"5px 12px", cursor:"pointer" }}>
                 <span style={{ fontSize:12, color:C.g2 }}>Editar</span>
               </button>
             </div>
 
             {/* Etiquetas tipo chips */}
             <p style={{ margin:"0 0 8px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Etiquetas *</p>
-            <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${chips.length>0?C.accentL+"40":C.border}`, borderRadius:16, padding:"10px 14px", marginBottom:sugerencias.length>0?8:18 }}>
+            <div style={{ background:"var(--w04)", border:`1px solid ${chips.length>0?C.accentL+"40":C.border}`, borderRadius:16, padding:"10px 14px", marginBottom:sugerencias.length>0?8:18 }}>
               {/* Chips existentes */}
               <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:chips.length>0?8:0 }}>
                 {chips.map((ch,i)=>(
                   <div key={ch} style={{ display:"flex", alignItems:"center", gap:5, background:C.accentS, border:`1px solid ${C.accentL}40`, borderRadius:100, padding:"4px 10px 4px 12px" }}>
                     <span style={{ fontSize:13, color:C.accentXL, fontWeight:600 }}>{ch}</span>
-                    <button onClick={()=>removeChip(i)} style={{ background:"rgba(255,255,255,0.15)", border:"none", borderRadius:"50%", width:16, height:16, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", flexShrink:0 }}>
+                    <button onClick={()=>removeChip(i)} style={{ background:"var(--w15)", border:"none", borderRadius:"50%", width:16, height:16, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", flexShrink:0 }}>
                       <Ic.X size={9} color={C.white}/>
                     </button>
                   </div>
@@ -1044,7 +1067,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
             {sugerencias.length>0 && (
               <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:18 }}>
                 {sugerencias.map(s=>(
-                  <div key={s} className="tap" onClick={()=>setChips(c=>[...c,s])} style={{ background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:100, padding:"4px 12px", cursor:"pointer" }}>
+                  <div key={s} className="tap" onClick={()=>setChips(c=>[...c,s])} style={{ background:"var(--w05)", border:`1px solid ${C.border}`, borderRadius:100, padding:"4px 12px", cursor:"pointer" }}>
                     <span style={{ fontSize:12, color:C.g2 }}>+ {s}</span>
                   </div>
                 ))}
@@ -1055,7 +1078,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
             <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Categoría *</p>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:8, marginBottom:24 }}>
               {CATS.map(c=>(
-                <button key={c.key} className="tap" onClick={()=>setCat(cat===c.key?null:c.key)} style={{ padding:"10px 6px", borderRadius:14, cursor:"pointer", border:"none", background:cat===c.key?`${c.color}18`:"rgba(255,255,255,0.04)", outline:cat===c.key?`1.5px solid ${c.color}60`:"1px solid rgba(255,255,255,0.07)", display:"flex", flexDirection:"column", alignItems:"center", gap:6, transition:"all 0.2s" }}>
+                <button key={c.key} className="tap" onClick={()=>setCat(cat===c.key?null:c.key)} style={{ padding:"10px 6px", borderRadius:14, cursor:"pointer", border:"none", background:cat===c.key?`${c.color}18`:"var(--w04)", outline:cat===c.key?`1.5px solid ${c.color}60`:"1px solid var(--w07)", display:"flex", flexDirection:"column", alignItems:"center", gap:6, transition:"all 0.2s" }}>
                   <c.Icon size={18} color={cat===c.key?c.color:C.g3}/>
                   <span style={{ fontSize:9, color:cat===c.key?c.color:C.g3, fontWeight:600, textAlign:"center", lineHeight:1.2 }}>{c.label}</span>
                 </button>
@@ -1063,7 +1086,7 @@ const AgregarTx = ({ state, onClose, onSave, tipoInicial="ingreso" }) => {
             </div>
 
             {/* Guardar */}
-            <button className="tap" onClick={()=>canSave&&setDone(true)} style={{ width:"100%", padding:"15px", borderRadius:18, border:"none", cursor:canSave?"pointer":"default", background:canSave?`linear-gradient(135deg,${C.accent},${C.accentB})`:"rgba(255,255,255,0.06)", color:canSave?"#fff":C.g3, fontSize:14, fontWeight:700, boxShadow:canSave?`0 0 24px ${C.accentG}`:"none", transition:"all 0.3s" }}>
+            <button className="tap" onClick={()=>canSave&&setDone(true)} style={{ width:"100%", padding:"15px", borderRadius:18, border:"none", cursor:canSave?"pointer":"default", background:canSave?`linear-gradient(135deg,${C.accent},${C.accentB})`:"var(--w06)", color:canSave?"#fff":C.g3, fontSize:14, fontWeight:700, boxShadow:canSave?`0 0 24px ${C.accentG}`:"none", transition:"all 0.3s" }}>
               {chips.length===0?"Agregá una etiqueta":!cat?"Seleccioná una categoría":"Guardar transacción ✓"}
             </button>
             <p style={{ textAlign:"center", fontSize:11, color:C.g3, marginTop:10 }}>* Campos requeridos</p>
@@ -1119,20 +1142,38 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
   const [showInput, setShowInput] = useState(false);
   const [real, setReal] = useState({ ingresos:"", gastos:"" });
 
-  // Usar datos reales si los hay, sino los mock
+  // Datos derivados de transacciones reales (ARS). Sin data → 0/vacío.
   const diasPeriodo = periodo==="semana"?7:periodo==="mes"?30:periodo==="trimestre"?90:365;
-  const gastosVal   = real.gastos   ? parseFloat(real.gastos)   : DATOS_ANALISIS[periodo].gastos;
-  const ingresosVal = real.ingresos ? parseFloat(real.ingresos) : DATOS_ANALISIS[periodo].ingresos;
+  const txsARS      = (state.txs||[]).filter(t=>(t.cur||"ARS")==="ARS");
+  const txGastosList= txsARS.filter(t=>!t.positive);
+  const txIngresos  = txsARS.filter(t=>t.positive).reduce((a,t)=>a+Math.abs(t.amount||0),0);
+  const txGastos    = txGastosList.reduce((a,t)=>a+Math.abs(t.amount||0),0);
+
+  // Montos manuales tienen prioridad si se cargaron; sino los reales de txs
+  const gastosVal   = real.gastos   ? parseFloat(real.gastos)   : txGastos;
+  const ingresosVal = real.ingresos ? parseFloat(real.ingresos) : txIngresos;
+
+  // Categorías de gasto agregadas desde txs
+  const catAgg = {};
+  txGastosList.forEach(t=>{ const k=t.cat||"otros"; catAgg[k]=(catAgg[k]||0)+Math.abs(t.amount||0); });
+  const cats = Object.entries(catAgg)
+    .map(([k,monto])=>({ cat:k.charAt(0).toUpperCase()+k.slice(1), color:CAT_MAP[k]?.color||C.accentL, monto, pct: txGastos>0?Math.round(monto/txGastos*100):0 }))
+    .sort((a,b)=>b.monto-a.monto);
+
+  // Top 5 gastos individuales reales
+  const top5 = [...txGastosList]
+    .sort((a,b)=>Math.abs(b.amount||0)-Math.abs(a.amount||0)).slice(0,5)
+    .map(t=>({ name:t.name||t.cat||"Gasto", cat:t.cat?t.cat.charAt(0).toUpperCase()+t.cat.slice(1):"", monto:Math.abs(t.amount||0), color:t.color||CAT_MAP[t.cat]?.color||C.accentL, Icon:t.icon||CAT_MAP[t.cat]?.icon||"Dollar" }));
+
   const d = {
-    ...DATOS_ANALISIS[periodo],
     ingresos: ingresosVal,
     gastos:   gastosVal,
-    promedio_diario: Math.round(gastosVal / diasPeriodo),
+    promedio_diario: gastosVal>0 ? Math.round(gastosVal / diasPeriodo) : 0,
+    cats,
+    top5,
+    barras: [{ mes:"Período", ing:ingresosVal, gas:gastosVal }],
   };
   const W = 342; // ancho útil del gráfico
-
-  const variacion    = ((d.gastos - d.anterior_gastos) / d.anterior_gastos * 100).toFixed(1);
-  const variacionPos = d.gastos < d.anterior_gastos;
 
   // ── Gráfico dona SVG ──────────────────────────────────────────────────────
   const DonaChart = () => {
@@ -1151,11 +1192,11 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
     return (
       <svg width={160} height={160} viewBox="0 0 160 160">
         {slices.map((s,i)=>(
-          <path key={i} d={s.d} fill={s.color} opacity={0.9} stroke="#050505" strokeWidth={2}/>
+          <path key={i} d={s.d} fill={s.color} opacity={0.9} stroke="var(--bg)" strokeWidth={2}/>
         ))}
-        <circle cx={cx} cy={cy} r={r-2} fill="#050505"/>
-        <text x={cx} y={cy-6}  textAnchor="middle" fill="#FFFFFF" fontSize={11} fontFamily="Montserrat,sans-serif" fontWeight={700}>GASTOS</text>
-        <text x={cx} y={cy+10} textAnchor="middle" fill="#FFFFFF" fontSize={13} fontFamily="Montserrat,sans-serif" fontWeight={800}>{Math.round(d.gastos/1000)}k</text>
+        <circle cx={cx} cy={cy} r={r-2} fill="var(--bg)"/>
+        <text x={cx} y={cy-6}  textAnchor="middle" fill="var(--ink)" fontSize={11} fontFamily="Montserrat,sans-serif" fontWeight={700}>GASTOS</text>
+        <text x={cx} y={cy+10} textAnchor="middle" fill="var(--ink)" fontSize={13} fontFamily="Montserrat,sans-serif" fontWeight={800}>{Math.round(d.gastos/1000)}k</text>
         <text x={cx} y={cy+24} textAnchor="middle" fill="#888888" fontSize={9}  fontFamily="Montserrat,sans-serif">ARS</text>
       </svg>
     );
@@ -1180,7 +1221,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
           );
         })}
         {/* Eje X */}
-        <line x1={16} y1={h} x2={W-16} y2={h} stroke="rgba(255,255,255,0.07)" strokeWidth={1}/>
+        <line x1={16} y1={h} x2={W-16} y2={h} stroke="var(--w07)" strokeWidth={1}/>
       </svg>
     );
   };
@@ -1206,7 +1247,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
         <path d={area} fill="url(#lineGrad)"/>
         <path d={path} fill="none" stroke={C.accentL} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"/>
         {/* Punto actual */}
-        <circle cx={coords[coords.length-1].x} cy={coords[coords.length-1].y} r={5} fill={C.accentL} stroke="#050505" strokeWidth={2}/>
+        <circle cx={coords[coords.length-1].x} cy={coords[coords.length-1].y} r={5} fill={C.accentL} stroke="var(--bg)" strokeWidth={2}/>
         {/* Labels eje X */}
         {d.labels_dias.map((l,i)=>(
           <text key={i} x={16+(i/(pts.length-1))*(W-32)} y={h+20} textAnchor="middle" fill="#555" fontSize={9} fontFamily="Montserrat,sans-serif">{l}</text>
@@ -1217,15 +1258,60 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
 
   const fmtK = (n) => n>=1000000?`$${(n/1000000).toFixed(1)}M`:n>=1000?`$${Math.round(n/1000)}k`:`$${n}`;
 
+  // Estado vacío: usuario nuevo sin movimientos ni montos cargados
+  const hasData = (state.txs?.length > 0) || !!real.ingresos || !!real.gastos;
+  if (!hasData) {
+    return (
+      <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
+        <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, borderRadius:"50%", background:`radial-gradient(circle,rgba(139,0,255,0.28) 0%,transparent 70%)`, zIndex:0, pointerEvents:"none" }}/>
+        <div style={{ position:"relative", zIndex:1 }}>
+          <StatusBar/>
+          <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
+            <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+              <Ic.Back size={18} color={C.white}/>
+            </button>
+            <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:800, color:C.white }}>Análisis</h1>
+          </div>
+          <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", textAlign:"center", padding:"80px 32px 0", gap:16 }}>
+            <div style={{ width:72, height:72, borderRadius:24, background:"rgba(139,0,255,0.1)", border:`1px solid ${C.accentL}40`, display:"flex", alignItems:"center", justifyContent:"center" }}>
+              <Ic.BarChart size={32} color={C.accentL}/>
+            </div>
+            <div>
+              <p style={{ margin:"0 0 6px", fontSize:18, fontWeight:800, color:C.white }}>Sin datos todavía</p>
+              <p style={{ margin:0, fontSize:13, color:C.g2, lineHeight:1.5, maxWidth:260 }}>Cargá tu primer movimiento o ingresá tus montos para ver tu análisis.</p>
+            </div>
+            <button className="tap" onClick={()=>{setShowInput(true);setReal(r=>({...r}));}} style={{ marginTop:8, padding:"12px 24px", borderRadius:14, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", display:"flex", alignItems:"center", gap:8, boxShadow:`0 8px 24px ${C.accentG}` }}>
+              <Ic.Edit size={15} color="#fff"/> Cargar montos
+            </button>
+            {showInput && (
+              <div style={{ marginTop:10, width:"100%", maxWidth:360, background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:18, padding:"16px 18px", animation:"fadeUp 0.25s ease", textAlign:"left" }}>
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+                  <div>
+                    <p style={{ margin:"0 0 5px", fontSize:10, color:C.green, textTransform:"uppercase", letterSpacing:"0.08em", fontWeight:700 }}>Ingresos</p>
+                    <input type="number" placeholder="0" value={real.ingresos} onChange={e=>setReal(r=>({...r,ingresos:e.target.value}))} style={{ width:"100%", background:"rgba(0,230,118,0.06)", border:`1px solid rgba(0,230,118,0.2)`, borderRadius:12, padding:"10px 12px", color:C.green, fontFamily:"'Montserrat',sans-serif", fontSize:15, fontWeight:700, outline:"none" }}/>
+                  </div>
+                  <div>
+                    <p style={{ margin:"0 0 5px", fontSize:10, color:C.red, textTransform:"uppercase", letterSpacing:"0.08em", fontWeight:700 }}>Gastos</p>
+                    <input type="number" placeholder="0" value={real.gastos} onChange={e=>setReal(r=>({...r,gastos:e.target.value}))} style={{ width:"100%", background:"rgba(255,61,87,0.06)", border:`1px solid rgba(255,61,87,0.2)`, borderRadius:12, padding:"10px 12px", color:C.red, fontFamily:"'Montserrat',sans-serif", fontSize:15, fontWeight:700, outline:"none" }}/>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, borderRadius:"50%", background:`radial-gradient(circle,rgba(139,0,255,0.28) 0%,transparent 70%)`, filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, borderRadius:"50%", background:`radial-gradient(circle,rgba(139,0,255,0.28) 0%,transparent 70%)`, zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
 
         {/* Header */}
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:800, color:C.white }}>Análisis</h1>
@@ -1233,7 +1319,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
 
         {/* Filtro período */}
         <div style={{ padding:"16px 24px 0" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:6, background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:16, padding:4 }}>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:6, background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:16, padding:4 }}>
             {[{k:"semana",l:"7D"},{k:"mes",l:"1M"},{k:"trimestre",l:"3M"},{k:"anio",l:"1A"}].map(p=>(
               <button key={p.k} className="tap" onClick={()=>setPeriodo(p.k)} style={{ padding:"8px 0", borderRadius:12, cursor:"pointer", border:"none", background:periodo===p.k?`linear-gradient(135deg,${C.accent},${C.accentB})`:"transparent", color:periodo===p.k?"#fff":C.g2, fontSize:12, fontWeight:700, transition:"all 0.2s", boxShadow:periodo===p.k?`0 0 14px ${C.accentG}`:"none" }}>
                 {p.l}
@@ -1249,7 +1335,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
             { label:"Gastos",         val:fmtK(d.gastos),          color:C.red    },
             { label:"Prom. diario",   val:fmtK(d.promedio_diario), color:C.accentL},
           ].map(k=>(
-            <div key={k.label} style={{ background:"rgba(255,255,255,0.04)", border:`1px solid rgba(255,255,255,0.07)`, borderRadius:16, padding:"14px 12px" }}>
+            <div key={k.label} style={{ background:"var(--w04)", border:`1px solid var(--w07)`, borderRadius:16, padding:"14px 12px" }}>
               <p style={{ margin:"0 0 5px", fontSize:10, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em", fontWeight:600 }}>{k.label}</p>
               <p style={{ margin:0, fontSize:17, fontWeight:800, color:k.color, letterSpacing:"-0.01em" }}>{k.val}</p>
             </div>
@@ -1258,7 +1344,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
 
         {/* ── Cargar montos reales ── */}
         <div style={{ padding:"12px 24px 0" }}>
-          <button className="tap" onClick={()=>setShowInput(s=>!s)} style={{ display:"flex", alignItems:"center", gap:8, background:"rgba(255,255,255,0.04)", border:`1px solid ${showInput?C.accentL+"50":C.border}`, borderRadius:14, padding:"10px 16px", cursor:"pointer", transition:"all 0.2s" }}>
+          <button className="tap" onClick={()=>setShowInput(s=>!s)} style={{ display:"flex", alignItems:"center", gap:8, background:"var(--w04)", border:`1px solid ${showInput?C.accentL+"50":C.border}`, borderRadius:14, padding:"10px 16px", cursor:"pointer", transition:"all 0.2s" }}>
             <Ic.Edit size={14} color={showInput?C.accentL:C.g2}/>
             <span style={{ fontSize:12, fontWeight:600, color:showInput?C.accentL:C.g2 }}>
               {real.ingresos||real.gastos ? "Editar montos reales" : "Cargar mis montos reales"}
@@ -1266,7 +1352,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
             {(real.ingresos||real.gastos) && <div style={{ width:6, height:6, borderRadius:"50%", background:C.green, marginLeft:2 }}/>}
           </button>
           {showInput && (
-            <div style={{ marginTop:10, background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:18, padding:"16px 18px", animation:"fadeUp 0.25s ease" }}>
+            <div style={{ marginTop:10, background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:18, padding:"16px 18px", animation:"fadeUp 0.25s ease" }}>
               <p style={{ margin:"0 0 12px", fontSize:12, color:C.g2 }}>Ingresá tus montos de {periodo === "semana"?"esta semana":periodo==="mes"?"este mes":periodo==="trimestre"?"este trimestre":"este año"} en ARS:</p>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:12 }}>
                 <div>
@@ -1291,7 +1377,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
                 </div>
               </div>
               {real.ingresos && real.gastos && (
-                <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", background:"rgba(255,255,255,0.03)", borderRadius:12 }}>
+                <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", background:"var(--w03)", borderRadius:12 }}>
                   <span style={{ fontSize:12, color:C.g2 }}>Balance</span>
                   <span style={{ fontSize:15, fontWeight:800, color:(parseFloat(real.ingresos)-parseFloat(real.gastos))>=0?C.green:C.red }}>
                     {(parseFloat(real.ingresos)-parseFloat(real.gastos))>=0?"+":""}{fmtK(parseFloat(real.ingresos)-parseFloat(real.gastos))}
@@ -1302,40 +1388,12 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
                 Aplicar ✓
               </button>
               {(real.ingresos||real.gastos) && (
-                <button className="tap" onClick={()=>{setReal({ingresos:"",gastos:""});setShowInput(false);}} style={{ width:"100%", marginTop:8, padding:"9px", borderRadius:14, background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, color:C.g2, fontSize:12, fontWeight:600, cursor:"pointer" }}>
-                  Volver a datos de ejemplo
+                <button className="tap" onClick={()=>{setReal({ingresos:"",gastos:""});setShowInput(false);}} style={{ width:"100%", marginTop:8, padding:"9px", borderRadius:14, background:"var(--w04)", border:`1px solid ${C.border}`, color:C.g2, fontSize:12, fontWeight:600, cursor:"pointer" }}>
+                  Borrar montos manuales
                 </button>
               )}
             </div>
           )}
-        </div>
-
-        {/* Comparativa mes anterior */}
-        <div style={{ padding:"12px 24px 0" }}>
-          <div style={{ background:variacionPos?"rgba(0,230,118,0.06)":"rgba(255,61,87,0.06)", border:`1px solid ${variacionPos?"rgba(0,230,118,0.2)":"rgba(255,61,87,0.2)"}`, borderRadius:16, padding:"12px 16px", display:"flex", alignItems:"center", gap:10 }}>
-            <div style={{ width:32, height:32, borderRadius:10, background:variacionPos?"rgba(0,230,118,0.12)":"rgba(255,61,87,0.12)", display:"flex", alignItems:"center", justifyContent:"center" }}>
-              {variacionPos ? <Ic.TrendDn size={16} color={C.green}/> : <Ic.TrendUp size={16} color={C.red}/>}
-            </div>
-            <div style={{ flex:1 }}>
-              <p style={{ margin:0, fontSize:13, fontWeight:600, color:C.white }}>
-                {variacionPos?"Gastás menos que antes 👏":"Gastás más que antes ⚠️"}
-              </p>
-              <p style={{ margin:"2px 0 0", fontSize:12, color:C.g2 }}>
-                {variacionPos?`-${Math.abs(variacion)}%`:`+${variacion}%`} vs período anterior · antes: {fmtK(d.anterior_gastos)}
-              </p>
-            </div>
-            <span style={{ fontSize:16, fontWeight:800, color:variacionPos?C.green:C.red }}>
-              {variacionPos?"-":"+"}{ Math.abs(variacion)}%
-            </span>
-          </div>
-        </div>
-
-        {/* ── GRÁFICO EVOLUCIÓN BALANCE ── */}
-        <div style={{ padding:"20px 24px 0" }}>
-          <SectionHdr title="EVOLUCIÓN DEL BALANCE"/>
-          <div style={{ background:"rgba(255,255,255,0.03)", border:`1px solid rgba(255,255,255,0.07)`, borderRadius:20, padding:"16px 14px 8px" }}>
-            <LineChart/>
-          </div>
         </div>
 
         {/* ── INGRESOS VS GASTOS (barras) ── */}
@@ -1350,7 +1408,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
               </div>
             ))}
           </div>
-          <div style={{ background:"rgba(255,255,255,0.03)", border:`1px solid rgba(255,255,255,0.07)`, borderRadius:20, padding:"16px 14px 4px" }}>
+          <div style={{ background:"var(--w03)", border:`1px solid var(--w07)`, borderRadius:20, padding:"16px 14px 4px" }}>
             <BarChart/>
           </div>
         </div>
@@ -1358,7 +1416,12 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
         {/* ── GASTOS POR CATEGORÍA (dona) ── */}
         <div style={{ padding:"20px 24px 0" }}>
           <SectionHdr title="GASTOS POR CATEGORÍA"/>
-          <div style={{ background:"rgba(255,255,255,0.03)", border:`1px solid rgba(255,255,255,0.07)`, borderRadius:20, padding:"16px" }}>
+          {d.cats.length===0 ? (
+          <div style={{ background:"var(--w03)", border:`1px solid var(--w07)`, borderRadius:20, padding:"28px 16px", textAlign:"center" }}>
+            <p style={{ margin:0, fontSize:13, color:C.g2 }}>Sin gastos registrados todavía</p>
+          </div>
+          ) : (
+          <div style={{ background:"var(--w03)", border:`1px solid var(--w07)`, borderRadius:20, padding:"16px" }}>
             <div style={{ display:"flex", alignItems:"center", gap:16 }}>
               <DonaChart/>
               {/* Leyenda dona */}
@@ -1380,23 +1443,25 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
                     <span style={{ fontSize:11, color:C.g2 }}>{c.cat}</span>
                     <span style={{ fontSize:11, fontWeight:600, color:C.white }}>$ {c.monto.toLocaleString("es-AR")}</span>
                   </div>
-                  <div style={{ height:5, borderRadius:100, background:"rgba(255,255,255,0.06)", overflow:"hidden" }}>
+                  <div style={{ height:5, borderRadius:100, background:"var(--w06)", overflow:"hidden" }}>
                     <div style={{ height:"100%", width:`${c.pct}%`, borderRadius:100, background:c.color, transition:"width 0.7s cubic-bezier(0.34,1.56,0.64,1)" }}/>
                   </div>
                 </div>
               ))}
             </div>
           </div>
+          )}
         </div>
 
         {/* ── TOP 5 GASTOS ── */}
+        {d.top5.length>0 && (
         <div style={{ padding:"20px 24px 0" }}>
           <SectionHdr title="TOP 5 GASTOS"/>
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {d.top5.map((t,i)=>(
-              <div key={t.name} style={{ display:"flex", alignItems:"center", gap:14, padding:"13px 16px", background:"rgba(255,255,255,0.03)", border:`1px solid rgba(255,255,255,0.07)`, borderRadius:18 }}>
+              <div key={t.name} style={{ display:"flex", alignItems:"center", gap:14, padding:"13px 16px", background:"var(--w03)", border:`1px solid var(--w07)`, borderRadius:18 }}>
                 {/* Ranking */}
-                <div style={{ width:26, height:26, borderRadius:"50%", background:i===0?`${C.yellow}20`:i===1?`${C.g2}14`:i===2?`rgba(205,127,50,0.15)`:"rgba(255,255,255,0.05)", border:`1px solid ${i===0?C.yellow:i===1?C.g2:i===2?"rgba(205,127,50,0.4)":C.border}`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                <div style={{ width:26, height:26, borderRadius:"50%", background:i===0?`${C.yellow}20`:i===1?`${C.g2}14`:i===2?`rgba(205,127,50,0.15)`:"var(--w05)", border:`1px solid ${i===0?C.yellow:i===1?C.g2:i===2?"rgba(205,127,50,0.4)":C.border}`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                   <span style={{ fontSize:11, fontWeight:800, color:i===0?C.yellow:i===1?C.g2:i===2?"#CD7F32":C.g3 }}>#{i+1}</span>
                 </div>
                 <div style={{ width:36, height:36, borderRadius:12, background:`${t.color}18`, border:`1px solid ${t.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
@@ -1411,6 +1476,7 @@ const AnalisisScreen = ({ state, navigate, goBack }) => {
             ))}
           </div>
         </div>
+        )}
 
         <div style={{ height:20 }}/>
       </div>
@@ -1437,14 +1503,7 @@ const CICLOS = [
 ];
 const MESES_CORTO = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 
-const SUSCS_INIT = [
-  { id:1, nombre:"Netflix",    cat:"streaming",  monto:5800,  moneda:"ARS", ciclo:"mensual",   dia:5,  activa:true,  color:"#E50914" },
-  { id:2, nombre:"Spotify",    cat:"musica",     monto:2490,  moneda:"ARS", ciclo:"mensual",   dia:12, activa:true,  color:"#1DB954" },
-  { id:3, nombre:"Adobe CC",   cat:"software",   monto:32,    moneda:"USD", ciclo:"mensual",   dia:18, activa:true,  color:C.blue    },
-  { id:4, nombre:"ChatGPT",    cat:"software",   monto:20,    moneda:"USD", ciclo:"mensual",   dia:3,  activa:true,  color:"#74AA9C" },
-  { id:5, nombre:"Gym",        cat:"gym",        monto:12000, moneda:"ARS", ciclo:"mensual",   dia:1,  activa:false, color:"#FF6B35" },
-  { id:6, nombre:"Duolingo+",  cat:"educacion",  monto:84,    moneda:"USD", ciclo:"anual",     dia:22, activa:true,  color:C.accentL },
-];
+const SUSCS_INIT = [];
 
 const SuscripcionesScreen = ({ state, navigate, goBack }) => {
   const [suscs,    setSuscs]    = useState(SUSCS_INIT);
@@ -1542,7 +1601,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
             const esHoy    = dia===diaHoy;
             const proxima  = suscsHoy.some(s=>{ const d=s.dia-diaHoy; return d>=0&&d<=3; });
             return (
-              <div key={i} style={{ aspectRatio:"1", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-start", padding:"4px 2px", borderRadius:10, background:esHoy?C.accentS:suscsHoy.length>0?"rgba(255,255,255,0.04)":"transparent", border:esHoy?`1px solid ${C.accentL}50`:suscsHoy.length>0?`1px solid rgba(255,255,255,0.08)`:"none", position:"relative" }}>
+              <div key={i} style={{ aspectRatio:"1", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-start", padding:"4px 2px", borderRadius:10, background:esHoy?C.accentS:suscsHoy.length>0?"var(--w04)":"transparent", border:esHoy?`1px solid ${C.accentL}50`:suscsHoy.length>0?`1px solid var(--w08)`:"none", position:"relative" }}>
                 <span style={{ fontSize:11, fontWeight:esHoy?800:400, color:esHoy?C.accentL:C.white, lineHeight:1.2 }}>{dia}</span>
                 {/* Puntos de suscripciones */}
                 {suscsHoy.length>0 && (
@@ -1575,13 +1634,13 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:110, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, borderRadius:"50%", background:`radial-gradient(circle,rgba(255,184,0,0.2) 0%,transparent 70%)`, filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, borderRadius:"50%", background:`radial-gradient(circle,rgba(255,184,0,0.2) 0%,transparent 70%)`, zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
 
         {/* Header */}
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:800, color:C.white }}>Suscripciones</h1>
@@ -1592,7 +1651,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
 
         {/* Total mensual */}
         <div style={{ padding:"16px 24px 0" }}>
-          <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid rgba(255,255,255,0.08)`, borderRadius:22, padding:"18px 20px" }}>
+          <div style={{ background:"var(--w04)", border:`1px solid var(--w08)`, borderRadius:22, padding:"18px 20px" }}>
             <p style={{ margin:"0 0 4px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em", fontWeight:600 }}>Total mensual estimado</p>
             <p style={{ margin:"0 0 12px", fontSize:32, fontWeight:800, color:C.white, letterSpacing:"-0.02em", lineHeight:1 }}>
               $ {Math.round(totalMes).toLocaleString("es-AR")}
@@ -1635,7 +1694,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
 
         {/* Tabs lista / calendario */}
         <div style={{ padding:"14px 24px 0" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6, background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:16, padding:4 }}>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6, background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:16, padding:4 }}>
             {[{k:"lista",l:"Lista"},{k:"calendario",l:"Calendario"}].map(t=>(
               <button key={t.k} className="tap" onClick={()=>setVistaTab(t.k)} style={{ padding:"9px 0", borderRadius:12, cursor:"pointer", border:"none", background:vistaTab===t.k?`linear-gradient(135deg,${C.accent},${C.accentB})`:"transparent", color:vistaTab===t.k?"#fff":C.g2, fontSize:12, fontWeight:700, transition:"all 0.2s", boxShadow:vistaTab===t.k?`0 0 14px ${C.accentG}`:"none" }}>
                 {t.l}
@@ -1647,19 +1706,19 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
         {/* Formulario */}
         {showForm && (
           <div style={{ padding:"14px 24px 0", animation:"fadeUp 0.3s ease" }}>
-            <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:22, padding:"20px 18px" }}>
+            <div style={{ background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:22, padding:"20px 18px" }}>
               <p style={{ margin:"0 0 14px", fontSize:15, fontWeight:700, color:C.white }}>{editId?"Editar":"Nueva suscripción"}</p>
 
               {/* Nombre */}
               <p style={{ margin:"0 0 6px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Nombre</p>
               <input placeholder="Ej: Netflix, Adobe, Gym..." value={form.nombre} onChange={e=>setForm(f=>({...f,nombre:e.target.value}))}
-                style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, outline:"none", marginBottom:14 }}/>
+                style={{ width:"100%", background:"var(--w05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, outline:"none", marginBottom:14 }}/>
 
               {/* Categoría */}
               <p style={{ margin:"0 0 8px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Categoría</p>
               <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:6, marginBottom:14 }}>
                 {SUSCS_CATS.map(c=>(
-                  <button key={c.key} className="tap" onClick={()=>setForm(f=>({...f,cat:c.key}))} style={{ padding:"8px 4px", borderRadius:12, cursor:"pointer", border:"none", background:form.cat===c.key?`${c.color}20`:"rgba(255,255,255,0.04)", outline:form.cat===c.key?`1.5px solid ${c.color}60`:"1px solid rgba(255,255,255,0.07)", display:"flex", flexDirection:"column", alignItems:"center", gap:4, transition:"all 0.2s" }}>
+                  <button key={c.key} className="tap" onClick={()=>setForm(f=>({...f,cat:c.key}))} style={{ padding:"8px 4px", borderRadius:12, cursor:"pointer", border:"none", background:form.cat===c.key?`${c.color}20`:"var(--w04)", outline:form.cat===c.key?`1.5px solid ${c.color}60`:"1px solid var(--w07)", display:"flex", flexDirection:"column", alignItems:"center", gap:4, transition:"all 0.2s" }}>
                     <span style={{ fontSize:18 }}>{c.emoji}</span>
                     <span style={{ fontSize:9, color:form.cat===c.key?c.color:C.g3, fontWeight:600, textAlign:"center", lineHeight:1.2 }}>{c.label}</span>
                   </button>
@@ -1671,13 +1730,13 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
                 <div>
                   <p style={{ margin:"0 0 6px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Monto</p>
                   <input type="number" placeholder="0" value={form.monto} onChange={e=>setForm(f=>({...f,monto:e.target.value}))}
-                    style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, fontWeight:700, outline:"none" }}/>
+                    style={{ width:"100%", background:"var(--w05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, fontWeight:700, outline:"none" }}/>
                 </div>
                 <div>
                   <p style={{ margin:"0 0 6px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Moneda</p>
                   <div style={{ display:"flex", gap:6 }}>
                     {["ARS","USD","USDT"].map(m=>(
-                      <button key={m} className="tap" onClick={()=>setForm(f=>({...f,moneda:m}))} style={{ flex:1, padding:"10px 0", borderRadius:12, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:11, fontWeight:700, border:form.moneda===m?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, background:form.moneda===m?C.accentS:"rgba(255,255,255,0.04)", color:form.moneda===m?C.accentXL:C.g2, transition:"all 0.2s" }}>{m}</button>
+                      <button key={m} className="tap" onClick={()=>setForm(f=>({...f,moneda:m}))} style={{ flex:1, padding:"10px 0", borderRadius:12, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:11, fontWeight:700, border:form.moneda===m?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, background:form.moneda===m?C.accentS:"var(--w04)", color:form.moneda===m?C.accentXL:C.g2, transition:"all 0.2s" }}>{m}</button>
                     ))}
                   </div>
                 </div>
@@ -1689,17 +1748,17 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
                   <p style={{ margin:"0 0 6px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Ciclo</p>
                   <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
                     {CICLOS.map(c=>(
-                      <button key={c.key} className="tap" onClick={()=>setForm(f=>({...f,ciclo:c.key}))} style={{ padding:"8px 12px", borderRadius:10, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:12, fontWeight:600, border:form.ciclo===c.key?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, background:form.ciclo===c.key?C.accentS:"rgba(255,255,255,0.04)", color:form.ciclo===c.key?C.accentXL:C.g2, textAlign:"left", transition:"all 0.2s" }}>{c.label}</button>
+                      <button key={c.key} className="tap" onClick={()=>setForm(f=>({...f,ciclo:c.key}))} style={{ padding:"8px 12px", borderRadius:10, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:12, fontWeight:600, border:form.ciclo===c.key?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, background:form.ciclo===c.key?C.accentS:"var(--w04)", color:form.ciclo===c.key?C.accentXL:C.g2, textAlign:"left", transition:"all 0.2s" }}>{c.label}</button>
                     ))}
                   </div>
                 </div>
                 <div>
                   <p style={{ margin:"0 0 6px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Día de cobro</p>
                   <input type="number" min="1" max="31" placeholder="1-31" value={form.dia} onChange={e=>setForm(f=>({...f,dia:e.target.value}))}
-                    style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:16, fontWeight:700, outline:"none", marginBottom:10 }}/>
+                    style={{ width:"100%", background:"var(--w05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:16, fontWeight:700, outline:"none", marginBottom:10 }}/>
                   {/* Toggle activa */}
                   <div onClick={()=>setForm(f=>({...f,activa:!f.activa}))} style={{ display:"flex", alignItems:"center", gap:10, cursor:"pointer" }}>
-                    <div style={{ width:44, height:26, borderRadius:100, background:form.activa?C.accentL:"rgba(255,255,255,0.1)", transition:"background 0.25s", position:"relative" }}>
+                    <div style={{ width:44, height:26, borderRadius:100, background:form.activa?C.accentL:"var(--w10)", transition:"background 0.25s", position:"relative" }}>
                       <div style={{ position:"absolute", top:2, left:form.activa?20:2, width:22, height:22, borderRadius:"50%", background:"#fff", transition:"left 0.25s cubic-bezier(0.34,1.56,0.64,1)" }}/>
                     </div>
                     <span style={{ fontSize:12, color:form.activa?C.accentL:C.g2, fontWeight:600 }}>{form.activa?"Activa":"Pausada"}</span>
@@ -1711,7 +1770,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
                 <button className="tap" onClick={guardar} style={{ flex:1, padding:"13px", borderRadius:14, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:`0 0 16px ${C.accentG}` }}>
                   {editId?"Guardar":"Agregar"}
                 </button>
-                <button className="tap" onClick={()=>setShowForm(false)} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:13, fontWeight:600, cursor:"pointer" }}>
+                <button className="tap" onClick={()=>setShowForm(false)} style={{ flex:1, padding:"13px", borderRadius:14, background:"var(--w05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:13, fontWeight:600, cursor:"pointer" }}>
                   Cancelar
                 </button>
               </div>
@@ -1722,12 +1781,12 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
         {/* Modal eliminar */}
         {confirm && (
           <div style={{ position:"fixed", inset:0, zIndex:600, background:"rgba(0,0,0,0.7)", backdropFilter:"blur(6px)", display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
-            <div style={{ width:"100%", maxWidth:390, background:"#111", border:`1px solid ${C.border}`, borderRadius:"24px 24px 0 0", padding:"24px 24px 44px", fontFamily:"'Montserrat',sans-serif" }}>
+            <div style={{ width:"100%", maxWidth:390, background:"var(--panel)", border:`1px solid ${C.border}`, borderRadius:"24px 24px 0 0", padding:"24px 24px 44px", fontFamily:"'Montserrat',sans-serif" }}>
               <p style={{ margin:"0 0 6px", fontSize:17, fontWeight:800, color:C.white }}>¿Eliminar suscripción?</p>
               <p style={{ margin:"0 0 20px", fontSize:14, color:C.g2 }}>"{suscs.find(s=>s.id===confirm)?.nombre}" se eliminará permanentemente.</p>
               <div style={{ display:"flex", gap:10 }}>
                 <button className="tap" onClick={()=>eliminar(confirm)} style={{ flex:1, padding:"13px", borderRadius:14, background:C.redS, border:`1px solid rgba(255,61,87,0.3)`, color:C.red, fontSize:14, fontWeight:700, cursor:"pointer" }}>Eliminar</button>
-                <button className="tap" onClick={()=>setConfirm(null)} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:14, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
+                <button className="tap" onClick={()=>setConfirm(null)} style={{ flex:1, padding:"13px", borderRadius:14, background:"var(--w05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:14, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
               </div>
             </div>
           </div>
@@ -1757,7 +1816,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
                     const diff = s.dia - diaHoy;
                     const near = diff>=0 && diff<=3;
                     return (
-                      <div key={s.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 16px", background:near&&s.activa?"rgba(255,184,0,0.06)":"rgba(255,255,255,0.03)", border:`1px solid ${near&&s.activa?"rgba(255,184,0,0.2)":"rgba(255,255,255,0.07)"}`, borderRadius:18, marginBottom:8, opacity:s.activa?1:0.55 }}>
+                      <div key={s.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 16px", background:near&&s.activa?"rgba(255,184,0,0.06)":"var(--w03)", border:`1px solid ${near&&s.activa?"rgba(255,184,0,0.2)":"var(--w07)"}`, borderRadius:18, marginBottom:8, opacity:s.activa?1:0.55 }}>
                         {/* Emoji categoría */}
                         <div style={{ width:46, height:46, borderRadius:15, background:`${s.color}18`, border:`1.5px solid ${s.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, fontSize:20 }}>
                           {cat.emoji}
@@ -1778,10 +1837,10 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
                         </div>
                         {/* Acciones */}
                         <div style={{ display:"flex", flexDirection:"column", gap:5, marginLeft:6 }}>
-                          <button className="tap" onClick={()=>toggleActiva(s.id)} style={{ width:28, height:28, borderRadius:8, background:s.activa?"rgba(0,230,118,0.1)":"rgba(255,255,255,0.06)", border:`1px solid ${s.activa?"rgba(0,230,118,0.25)":C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+                          <button className="tap" onClick={()=>toggleActiva(s.id)} style={{ width:28, height:28, borderRadius:8, background:s.activa?"rgba(0,230,118,0.1)":"var(--w06)", border:`1px solid ${s.activa?"rgba(0,230,118,0.25)":C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
                             <span style={{ fontSize:12 }}>{s.activa?"⏸":"▶"}</span>
                           </button>
-                          <button className="tap" onClick={()=>abrirEditar(s)} style={{ width:28, height:28, borderRadius:8, background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+                          <button className="tap" onClick={()=>abrirEditar(s)} style={{ width:28, height:28, borderRadius:8, background:"var(--w06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
                             <Ic.Edit size={12} color={C.g2}/>
                           </button>
                           <button className="tap" onClick={()=>setConfirm(s.id)} style={{ width:28, height:28, borderRadius:8, background:"rgba(255,61,87,0.08)", border:"1px solid rgba(255,61,87,0.2)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
@@ -1800,7 +1859,7 @@ const SuscripcionesScreen = ({ state, navigate, goBack }) => {
         {/* ── VISTA CALENDARIO ── */}
         {vistaTab==="calendario" && (
           <div style={{ padding:"16px 24px 0" }}>
-            <div style={{ background:"rgba(255,255,255,0.03)", border:`1px solid rgba(255,255,255,0.07)`, borderRadius:22, padding:"18px 16px" }}>
+            <div style={{ background:"var(--w03)", border:`1px solid var(--w07)`, borderRadius:22, padding:"18px 16px" }}>
               <p style={{ margin:"0 0 14px", fontSize:13, fontWeight:700, color:C.white }}>
                 {MESES_CORTO[mesHoy]} {anioHoy}
               </p>
@@ -1895,13 +1954,13 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:110, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, borderRadius:"50%", background:`radial-gradient(circle,rgba(139,0,255,0.25) 0%,transparent 70%)`, filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, borderRadius:"50%", background:`radial-gradient(circle,rgba(139,0,255,0.25) 0%,transparent 70%)`, zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
 
         {/* Header */}
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:800, color:C.white }}>Presupuestos</h1>
@@ -1912,21 +1971,21 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
 
         {/* Navegación de mes */}
         <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, padding:"14px 24px 0" }}>
-          <button className="tap" onClick={()=>navMes(-1)} style={{ width:36, height:36, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={()=>navMes(-1)} style={{ width:36, height:36, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={16} color={C.g2}/>
           </button>
           <div style={{ textAlign:"center" }}>
             <p style={{ margin:0, fontSize:16, fontWeight:700, color:C.white }}>{MESES[mesIdx]}</p>
             <p style={{ margin:0, fontSize:12, color:C.g2 }}>{anio}{mesActual?" · Mes actual":""}</p>
           </div>
-          <button className="tap" onClick={()=>navMes(1)} style={{ width:36, height:36, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={()=>navMes(1)} style={{ width:36, height:36, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.ChevR size={16} color={C.g2}/>
           </button>
         </div>
 
         {/* Presupuesto global */}
         <div style={{ padding:"16px 24px 0" }}>
-          <div style={{ background:globalOver?"rgba(255,61,87,0.08)":"rgba(255,255,255,0.04)", border:`1px solid ${globalOver?"rgba(255,61,87,0.25)":"rgba(255,255,255,0.08)"}`, borderRadius:22, padding:"18px 20px" }}>
+          <div style={{ background:globalOver?"rgba(255,61,87,0.08)":"var(--w04)", border:`1px solid ${globalOver?"rgba(255,61,87,0.25)":"var(--w08)"}`, borderRadius:22, padding:"18px 20px" }}>
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
               <div>
                 <p style={{ margin:"0 0 2px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em", fontWeight:600 }}>Global del mes</p>
@@ -1943,7 +2002,7 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
               </div>
             </div>
             {/* Barra global */}
-            <div style={{ height:8, borderRadius:100, background:"rgba(255,255,255,0.08)", overflow:"hidden" }}>
+            <div style={{ height:8, borderRadius:100, background:"var(--w08)", overflow:"hidden" }}>
               <div style={{ height:"100%", width:`${pctGlobal}%`, borderRadius:100, background:globalOver?`linear-gradient(90deg,${C.red},#FF6B6B)`:pctGlobal>=75?`linear-gradient(90deg,${C.yellow},#FFD700)`:`linear-gradient(90deg,${C.accentL},${C.green})`, transition:"width 0.9s cubic-bezier(0.34,1.56,0.64,1)", boxShadow:globalOver?`0 0 10px rgba(255,61,87,0.5)`:pctGlobal>=75?`0 0 10px rgba(255,184,0,0.4)`:`0 0 10px rgba(139,0,255,0.4)` }}/>
             </div>
             {globalOver && (
@@ -1958,14 +2017,14 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
         {/* Formulario nuevo/editar */}
         {showForm && (
           <div style={{ padding:"14px 24px 0", animation:"fadeUp 0.3s ease" }}>
-            <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:22, padding:"20px 18px" }}>
+            <div style={{ background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:22, padding:"20px 18px" }}>
               <p style={{ margin:"0 0 14px", fontSize:15, fontWeight:700, color:C.white }}>{editId?"Editar presupuesto":"Nuevo presupuesto"}</p>
 
               {/* Categoría */}
               <p style={{ margin:"0 0 8px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Categoría</p>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:8, marginBottom:16 }}>
                 {CATS_PRESUP.map(c=>(
-                  <button key={c.key} className="tap" onClick={()=>setFormCat(c.key)} style={{ padding:"8px 4px", borderRadius:12, cursor:"pointer", border:"none", background:formCat===c.key?`${c.color}18`:"rgba(255,255,255,0.04)", outline:formCat===c.key?`1.5px solid ${c.color}60`:"1px solid rgba(255,255,255,0.07)", display:"flex", flexDirection:"column", alignItems:"center", gap:5, transition:"all 0.2s" }}>
+                  <button key={c.key} className="tap" onClick={()=>setFormCat(c.key)} style={{ padding:"8px 4px", borderRadius:12, cursor:"pointer", border:"none", background:formCat===c.key?`${c.color}18`:"var(--w04)", outline:formCat===c.key?`1.5px solid ${c.color}60`:"1px solid var(--w07)", display:"flex", flexDirection:"column", alignItems:"center", gap:5, transition:"all 0.2s" }}>
                     <c.Icon size={16} color={formCat===c.key?c.color:C.g3}/>
                     <span style={{ fontSize:9, color:formCat===c.key?c.color:C.g3, fontWeight:600, textAlign:"center", lineHeight:1.2 }}>{c.label}</span>
                   </button>
@@ -1977,19 +2036,19 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
                 <div>
                   <p style={{ margin:"0 0 6px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Límite ARS</p>
                   <input type="number" placeholder="Ej: 45000" value={formLim} onChange={e=>setFormLim(e.target.value)}
-                    style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, fontWeight:700, outline:"none" }}/>
+                    style={{ width:"100%", background:"var(--w05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, fontWeight:700, outline:"none" }}/>
                 </div>
                 <div>
                   <p style={{ margin:"0 0 6px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Gastado</p>
                   <input type="number" placeholder="0" value={formGas} onChange={e=>setFormGas(e.target.value)}
-                    style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, fontWeight:700, outline:"none" }}/>
+                    style={{ width:"100%", background:"var(--w05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"11px 13px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, fontWeight:700, outline:"none" }}/>
                 </div>
               </div>
 
               {/* Preview */}
               {formLim && (
                 <div style={{ marginBottom:14 }}>
-                  <div style={{ height:5, borderRadius:100, background:"rgba(255,255,255,0.06)", overflow:"hidden" }}>
+                  <div style={{ height:5, borderRadius:100, background:"var(--w06)", overflow:"hidden" }}>
                     <div style={{ height:"100%", width:`${Math.min(((parseInt(formGas)||0)/parseInt(formLim))*100,100)}%`, borderRadius:100, background:(parseInt(formGas)||0)>parseInt(formLim)?C.red:CATS_PRESUP.find(c=>c.key===formCat)?.color||C.accentL, transition:"width 0.4s ease" }}/>
                   </div>
                   <p style={{ margin:"5px 0 0", fontSize:11, color:C.g2 }}>
@@ -2004,7 +2063,7 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
                 <button className="tap" onClick={guardar} style={{ flex:1, padding:"13px", borderRadius:14, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:`0 0 16px ${C.accentG}` }}>
                   {editId?"Guardar cambios":"Crear presupuesto"}
                 </button>
-                <button className="tap" onClick={()=>setShowForm(false)} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:13, fontWeight:600, cursor:"pointer" }}>
+                <button className="tap" onClick={()=>setShowForm(false)} style={{ flex:1, padding:"13px", borderRadius:14, background:"var(--w05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:13, fontWeight:600, cursor:"pointer" }}>
                   Cancelar
                 </button>
               </div>
@@ -2015,12 +2074,12 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
         {/* Modal confirmar eliminar */}
         {confirm && (
           <div style={{ position:"fixed", inset:0, zIndex:600, background:"rgba(0,0,0,0.7)", backdropFilter:"blur(6px)", display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
-            <div style={{ width:"100%", maxWidth:390, background:"#111", border:`1px solid ${C.border}`, borderRadius:"24px 24px 0 0", padding:"24px 24px 44px", fontFamily:"'Montserrat',sans-serif" }}>
+            <div style={{ width:"100%", maxWidth:390, background:"var(--panel)", border:`1px solid ${C.border}`, borderRadius:"24px 24px 0 0", padding:"24px 24px 44px", fontFamily:"'Montserrat',sans-serif" }}>
               <p style={{ margin:"0 0 6px", fontSize:17, fontWeight:800, color:C.white }}>¿Eliminar presupuesto?</p>
               <p style={{ margin:"0 0 20px", fontSize:14, color:C.g2 }}>Esta acción no se puede deshacer.</p>
               <div style={{ display:"flex", gap:10 }}>
                 <button className="tap" onClick={()=>eliminar(confirm)} style={{ flex:1, padding:"13px", borderRadius:14, background:C.redS, border:`1px solid rgba(255,61,87,0.3)`, color:C.red, fontSize:14, fontWeight:700, cursor:"pointer" }}>Eliminar</button>
-                <button className="tap" onClick={()=>setConfirm(null)} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:14, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
+                <button className="tap" onClick={()=>setConfirm(null)} style={{ flex:1, padding:"13px", borderRadius:14, background:"var(--w05)", border:`1px solid ${C.border}`, color:C.g1, fontSize:14, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
               </div>
             </div>
           </div>
@@ -2044,7 +2103,7 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
             const variacion = p.anterior ? ((p.gastado-p.anterior)/p.anterior*100).toFixed(0) : null;
 
             return (
-              <div key={p.id} style={{ background:"rgba(255,255,255,0.03)", border:`1.5px solid ${over?"rgba(255,61,87,0.25)":near?"rgba(255,184,0,0.2)":"rgba(255,255,255,0.07)"}`, borderRadius:22, padding:"18px 18px", animation:"fadeUp 0.3s ease", position:"relative", overflow:"hidden" }}>
+              <div key={p.id} style={{ background:"var(--w03)", border:`1.5px solid ${over?"rgba(255,61,87,0.25)":near?"rgba(255,184,0,0.2)":"var(--w07)"}`, borderRadius:22, padding:"18px 18px", animation:"fadeUp 0.3s ease", position:"relative", overflow:"hidden" }}>
                 {/* Alerta glow lateral */}
                 {over && <div style={{ position:"absolute", left:0, top:0, bottom:0, width:3, borderRadius:"22px 0 0 22px", background:C.red, boxShadow:`0 0 12px ${C.red}` }}/>}
                 {near && !over && <div style={{ position:"absolute", left:0, top:0, bottom:0, width:3, borderRadius:"22px 0 0 22px", background:C.yellow, boxShadow:`0 0 10px ${C.yellow}` }}/>}
@@ -2068,7 +2127,7 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
                   </div>
                   {/* Acciones */}
                   <div style={{ display:"flex", gap:6 }}>
-                    <button className="tap" onClick={()=>abrirEditar(p)} style={{ width:30, height:30, borderRadius:9, background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+                    <button className="tap" onClick={()=>abrirEditar(p)} style={{ width:30, height:30, borderRadius:9, background:"var(--w06)", border:`1px solid ${C.border}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
                       <Ic.Edit size={13} color={C.g2}/>
                     </button>
                     <button className="tap" onClick={()=>setConfirm(p.id)} style={{ width:30, height:30, borderRadius:9, background:"rgba(255,61,87,0.08)", border:"1px solid rgba(255,61,87,0.2)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
@@ -2087,7 +2146,7 @@ const PresupuestosScreen = ({ state, setAppState, navigate, goBack }) => {
                 </div>
 
                 {/* Barra */}
-                <div style={{ height:7, borderRadius:100, background:"rgba(255,255,255,0.07)", overflow:"hidden", marginBottom:8 }}>
+                <div style={{ height:7, borderRadius:100, background:"var(--w07)", overflow:"hidden", marginBottom:8 }}>
                   <div style={{ height:"100%", width:`${pct}%`, borderRadius:100, background:over?`linear-gradient(90deg,${C.red},#FF6B6B)`:near?`linear-gradient(90deg,${C.yellow},#FFD700)`:`linear-gradient(90deg,${cat.color},${cat.color}cc)`, transition:"width 0.9s cubic-bezier(0.34,1.56,0.64,1)", boxShadow:over?`0 0 8px rgba(255,61,87,0.5)`:near?`0 0 8px rgba(255,184,0,0.4)`:`0 0 8px ${cat.color}55` }}/>
                 </div>
 
@@ -2156,7 +2215,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
   const Section = ({ title, children }) => (
     <div style={{ marginBottom:24 }}>
       <p style={{ margin:"0 0 10px", fontSize:11, fontWeight:700, color:C.g2, textTransform:"uppercase", letterSpacing:"0.12em" }}>{title}</p>
-      <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid rgba(255,255,255,0.08)`, borderRadius:20 }}>
+      <div style={{ background:"var(--w04)", border:`1px solid var(--w08)`, borderRadius:20 }}>
         {children}
       </div>
     </div>
@@ -2166,7 +2225,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
   const Row = ({ field, label, value, isLast=false, icon, multiline=false }) => {
     const isEditing = editField===field;
     return (
-      <div style={{ borderBottom:isLast?"none":`1px solid rgba(255,255,255,0.06)` }}>
+      <div style={{ borderBottom:isLast?"none":`1px solid var(--w06)` }}>
         <div onClick={()=>!isEditing&&startEdit(field, value)} style={{ display:"flex", alignItems:"center", gap:14, padding:"15px 18px", cursor:"pointer" }}>
           {icon && (
             <div style={{ width:36, height:36, borderRadius:11, background:`${C.accentL}14`, border:`1px solid ${C.accentL}25`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
@@ -2189,7 +2248,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
             )}
           </div>
           {!isEditing && (
-            <div style={{ width:32, height:32, borderRadius:10, background:"rgba(255,255,255,0.05)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+            <div style={{ width:32, height:32, borderRadius:10, background:"var(--w05)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
               <Ic.Edit size={14} color={C.g2}/>
             </div>
           )}
@@ -2205,7 +2264,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
 
   // ── Toggle row ──
   const ToggleRow = ({ label, sub, value, onChange, color=C.accentL, isLast=false, icon }) => (
-    <div onClick={()=>onChange(!value)} style={{ display:"flex", alignItems:"center", gap:14, padding:"15px 18px", cursor:"pointer", borderBottom:isLast?"none":`1px solid rgba(255,255,255,0.06)` }}>
+    <div onClick={()=>onChange(!value)} style={{ display:"flex", alignItems:"center", gap:14, padding:"15px 18px", cursor:"pointer", borderBottom:isLast?"none":`1px solid var(--w06)` }}>
       {icon && (
         <div style={{ width:36, height:36, borderRadius:11, background:`${color}14`, border:`1px solid ${color}25`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
           {icon}
@@ -2216,7 +2275,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
         {sub && <p style={{ margin:"2px 0 0", fontSize:12, color:C.g2 }}>{sub}</p>}
       </div>
       {/* Toggle pill */}
-      <div style={{ width:48, height:28, borderRadius:100, background:value?color:"rgba(255,255,255,0.1)", transition:"background 0.25s", position:"relative", flexShrink:0, boxShadow:value?`0 0 12px ${color}66`:"none" }}>
+      <div style={{ width:48, height:28, borderRadius:100, background:value?color:"var(--w10)", transition:"background 0.25s", position:"relative", flexShrink:0, boxShadow:value?`0 0 12px ${color}66`:"none" }}>
         <div style={{ position:"absolute", top:3, left:value?22:3, width:22, height:22, borderRadius:"50%", background:"#fff", transition:"left 0.25s cubic-bezier(0.34,1.56,0.64,1)", boxShadow:"0 2px 6px rgba(0,0,0,0.4)" }}/>
       </div>
     </div>
@@ -2224,18 +2283,18 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:120, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:`radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)`, filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:`radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)`, zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
 
         {/* Header */}
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:800, color:C.white }}>Mis datos</h1>
           {/* Guardado toast inline */}
-          <div style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:100, background:saved?"rgba(0,230,118,0.12)":"rgba(255,255,255,0.06)", border:`1px solid ${saved?"rgba(0,230,118,0.3)":"rgba(255,255,255,0.08)"}`, transition:"all 0.3s", cursor:"pointer" }} onClick={saveAll}>
+          <div style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", borderRadius:100, background:saved?"rgba(0,230,118,0.12)":"var(--w06)", border:`1px solid ${saved?"rgba(0,230,118,0.3)":"var(--w08)"}`, transition:"all 0.3s", cursor:"pointer" }} onClick={saveAll}>
             {saved ? <Ic.Check size={14} color={C.green} sw={2.5}/> : <Ic.Edit size={14} color={C.g2}/>}
             <span style={{ fontSize:12, fontWeight:700, color:saved?C.green:C.g2 }}>{saved?"Guardado":"Guardar"}</span>
           </div>
@@ -2247,7 +2306,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
           <div style={{ display:"flex", flexDirection:"column", alignItems:"center", marginBottom:28 }}>
             <div className="tap" onClick={()=>setShowEmojis(s=>!s)} style={{ width:88, height:88, borderRadius:"50%", background:`linear-gradient(135deg,${C.accent},${C.accentB})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:40, cursor:"pointer", boxShadow:`0 0 28px ${C.accentG}`, marginBottom:10, position:"relative" }}>
               {user.avatar || user.nombre[0]}
-              <div style={{ position:"absolute", bottom:2, right:2, width:26, height:26, borderRadius:"50%", background:"#1a1a1a", border:`2px solid ${C.bg}`, display:"flex", alignItems:"center", justifyContent:"center" }}>
+              <div style={{ position:"absolute", bottom:2, right:2, width:26, height:26, borderRadius:"50%", background:"var(--panel)", border:`2px solid ${C.bg}`, display:"flex", alignItems:"center", justifyContent:"center" }}>
                 <Ic.Edit size={12} color={C.accentL}/>
               </div>
             </div>
@@ -2260,13 +2319,13 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
                 <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em" }}>Elegí tu avatar</p>
                 <div style={{ display:"grid", gridTemplateColumns:"repeat(8,1fr)", gap:6 }}>
                   {EMOJIS_AVATAR.map(e=>(
-                    <button key={e} className="tap" onClick={()=>{ setUser(u=>({...u,avatar:e})); setShowEmojis(false); }} style={{ background:user.avatar===e?C.accentS:"rgba(255,255,255,0.05)", border:`1px solid ${user.avatar===e?C.accentL:C.border}`, borderRadius:12, padding:"8px 0", cursor:"pointer", fontSize:20, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                    <button key={e} className="tap" onClick={()=>{ setUser(u=>({...u,avatar:e})); setShowEmojis(false); }} style={{ background:user.avatar===e?C.accentS:"var(--w05)", border:`1px solid ${user.avatar===e?C.accentL:C.border}`, borderRadius:12, padding:"8px 0", cursor:"pointer", fontSize:20, display:"flex", alignItems:"center", justifyContent:"center" }}>
                       {e}
                     </button>
                   ))}
                 </div>
                 {/* Inicial como opción */}
-                <button className="tap" onClick={()=>{ setUser(u=>({...u,avatar:null})); setShowEmojis(false); }} style={{ width:"100%", marginTop:10, padding:"10px", borderRadius:12, background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, cursor:"pointer", color:C.g2, fontSize:13, fontWeight:600 }}>
+                <button className="tap" onClick={()=>{ setUser(u=>({...u,avatar:null})); setShowEmojis(false); }} style={{ width:"100%", marginTop:10, padding:"10px", borderRadius:12, background:"var(--w04)", border:`1px solid ${C.border}`, cursor:"pointer", color:C.g2, fontSize:13, fontWeight:600 }}>
                   Usar inicial ({user.nombre[0]})
                 </button>
               </div>
@@ -2285,8 +2344,8 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
               {MONEDAS_OPT.map(m=>(
                 <div key={m.key} className="tap" onClick={()=>setUser(u=>({...u,moneda:m.key}))} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderRadius:18, cursor:"pointer", transition:"all 0.2s",
-                  background:user.moneda===m.key?`${m.color}12`:"rgba(255,255,255,0.04)",
-                  border:user.moneda===m.key?`1.5px solid ${m.color}50`:`1px solid rgba(255,255,255,0.07)`,
+                  background:user.moneda===m.key?`${m.color}12`:"var(--w04)",
+                  border:user.moneda===m.key?`1.5px solid ${m.color}50`:`1px solid var(--w07)`,
                 }}>
                   <span style={{ fontSize:22 }}>{m.flag}</span>
                   <div style={{ flex:1 }}>
@@ -2305,11 +2364,11 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
 
           {/* ── ZONA HORARIA / PAÍS ── */}
           <Section title="Región">
-            <div style={{ padding:"15px 18px", borderBottom:`1px solid rgba(255,255,255,0.06)` }}>
+            <div style={{ padding:"15px 18px", borderBottom:`1px solid var(--w06)` }}>
               <p style={{ margin:"0 0 2px", fontSize:11, color:C.g2, fontWeight:500 }}>País</p>
               <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginTop:8 }}>
                 {PAISES.slice(0,6).map(p=>(
-                  <button key={p} className="tap" onClick={()=>setUser(u=>({...u,pais:p}))} style={{ padding:"5px 14px", borderRadius:100, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:12, fontWeight:600, border:user.pais===p?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, background:user.pais===p?C.accentS:"rgba(255,255,255,0.04)", color:user.pais===p?C.accentXL:C.g2, transition:"all 0.2s" }}>
+                  <button key={p} className="tap" onClick={()=>setUser(u=>({...u,pais:p}))} style={{ padding:"5px 14px", borderRadius:100, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:12, fontWeight:600, border:user.pais===p?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, background:user.pais===p?C.accentS:"var(--w04)", color:user.pais===p?C.accentXL:C.g2, transition:"all 0.2s" }}>
                     {p}
                   </button>
                 ))}
@@ -2321,7 +2380,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
                 {ZONAS.slice(0,3).map(z=>{
                   const label = z.split("/").pop().replace(/_/g," ");
                   return (
-                    <div key={z} className="tap" onClick={()=>setUser(u=>({...u,zona:z}))} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 12px", borderRadius:14, cursor:"pointer", transition:"all 0.2s", background:user.zona===z?C.accentS:"rgba(255,255,255,0.03)", border:user.zona===z?`1px solid ${C.accentL}40`:`1px solid ${C.border}` }}>
+                    <div key={z} className="tap" onClick={()=>setUser(u=>({...u,zona:z}))} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 12px", borderRadius:14, cursor:"pointer", transition:"all 0.2s", background:user.zona===z?C.accentS:"var(--w03)", border:user.zona===z?`1px solid ${C.accentL}40`:`1px solid ${C.border}` }}>
                       <span style={{ fontSize:12, color:user.zona===z?C.accentXL:C.g1, fontWeight:user.zona===z?600:400, flex:1 }}>{label} — {z.split("/")[1]?.replace("_"," ")}</span>
                       {user.zona===z && <Ic.Check size={14} color={C.accentL} sw={2.5}/>}
                     </div>
@@ -2339,7 +2398,7 @@ const MisDatosScreen = ({ state, setAppState, navigate, goBack }) => {
 
           {/* ── CUENTA ── */}
           <Section title="Cuenta">
-            <div style={{ padding:"15px 18px", borderBottom:`1px solid rgba(255,255,255,0.06)` }}>
+            <div style={{ padding:"15px 18px", borderBottom:`1px solid var(--w06)` }}>
               <p style={{ margin:"0 0 2px", fontSize:11, color:C.g2, fontWeight:500 }}>Plan</p>
               <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:4 }}>
                 <p style={{ margin:0, fontSize:15, fontWeight:600, color:C.white }}>Pro · JEX Studio</p>
@@ -2458,11 +2517,11 @@ const CambioDivisasScreen = ({ state, navigate, goBack }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(0,230,118,0.2) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(0,230,118,0.2) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:700, color:C.white }}>Cambio de Divisas</h1>
@@ -2480,7 +2539,7 @@ const CambioDivisasScreen = ({ state, navigate, goBack }) => {
         {/* Conversor */}
         <div style={{ padding:"20px 24px 0" }}>
           {/* FROM */}
-          <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:20, padding:"18px 18px 14px", marginBottom:12, animation:"fadeUp 0.35s ease 0.05s both" }}>
+          <div style={{ background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:20, padding:"18px 18px 14px", marginBottom:12, animation:"fadeUp 0.35s ease 0.05s both" }}>
             <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Envías</p>
             <div style={{ display:"flex", alignItems:"center", gap:12 }}>
               <input
@@ -2509,7 +2568,7 @@ const CambioDivisasScreen = ({ state, navigate, goBack }) => {
           </div>
 
           {/* TO */}
-          <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:20, padding:"18px 18px 14px", marginTop:12, animation:"fadeUp 0.35s ease 0.1s both" }}>
+          <div style={{ background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:20, padding:"18px 18px 14px", marginTop:12, animation:"fadeUp 0.35s ease 0.1s both" }}>
             <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Recibís</p>
             <div style={{ display:"flex", alignItems:"center", gap:12 }}>
               <p style={{ flex:1, margin:0, fontSize:32, fontWeight:700, color:amount?C.white:C.g3, letterSpacing:"-0.02em", minHeight:40, lineHeight:"40px" }}>
@@ -2535,7 +2594,7 @@ const CambioDivisasScreen = ({ state, navigate, goBack }) => {
             {rates && ["USD","USDT","EUR","BTC","ETH"].map((k,i)=>{
               const info = MONEDAS.find(m=>m.key===k);
               return (
-                <div key={k} style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 16px", background:"rgba(255,255,255,0.03)", border:`1px solid ${C.border}`, borderRadius:16, animation:`fadeUp 0.3s ease ${0.15+i*0.05}s both` }}>
+                <div key={k} style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 16px", background:"var(--w03)", border:`1px solid ${C.border}`, borderRadius:16, animation:`fadeUp 0.3s ease ${0.15+i*0.05}s both` }}>
                   <span style={{ fontSize:20 }}>{info?.flag}</span>
                   <div style={{ flex:1 }}>
                     <p style={{ margin:0, fontSize:13, fontWeight:600, color:C.white }}>{info?.label}</p>
@@ -2611,7 +2670,7 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:C.white }}>Transferencia</h1>
@@ -2632,7 +2691,7 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
 
   if(done) return (
     <div style={{ background:C.bg, minHeight:"100vh", fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(0,230,118,0.25) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(0,230,118,0.25) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"0 32px", textAlign:"center" }}>
         <div style={{ width:80, height:80, borderRadius:"50%", background:"rgba(0,230,118,0.15)", border:"2px solid rgba(0,230,118,0.4)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:24, animation:"fadeUp 0.4s ease" }}>
           <Ic.Check size={36} color={C.green}/>
@@ -2659,7 +2718,7 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
           const sel = c.id===selectedId;
           return (
             <button key={c.id} className="tap" onClick={()=>onSelect(c.id)}
-              style={{ display:"flex", alignItems:"center", gap:12, padding:"14px 16px", background:sel?"rgba(139,0,255,0.08)":"rgba(255,255,255,0.03)", border:sel?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, borderRadius:16, cursor:"pointer", transition:"all 0.2s", textAlign:"left" }}>
+              style={{ display:"flex", alignItems:"center", gap:12, padding:"14px 16px", background:sel?"rgba(139,0,255,0.08)":"var(--w03)", border:sel?`1.5px solid ${C.accentL}`:`1px solid ${C.border}`, borderRadius:16, cursor:"pointer", transition:"all 0.2s", textAlign:"left" }}>
               <div style={{ width:40, height:40, borderRadius:13, background:`${c.color}18`, border:`1px solid ${c.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                 <Ic.Wallet size={18} color={c.color}/>
               </div>
@@ -2677,11 +2736,11 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(38,161,123,0.2) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(38,161,123,0.2) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:C.white }}>Transferencia</h1>
@@ -2705,7 +2764,7 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
         {/* Monto */}
         <div style={{ padding:"24px 24px 0" }}>
           <p style={{ margin:"0 0 10px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:600 }}>Monto</p>
-          <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:16, padding:"14px 16px", display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:16, padding:"14px 16px", display:"flex", alignItems:"center", gap:10 }}>
             <span style={{ fontSize:14, color:C.g2, fontWeight:600 }}>{fromCuenta?.moneda==="ARS"?"$":fromCuenta?.moneda==="USD"?"USD":fromCuenta?.moneda==="USDT"?"₮":"₿"}</span>
             <input type="text" inputMode="decimal" placeholder="0" value={monto} onChange={e=>setMonto(e.target.value)}
               style={{ flex:1, background:"none", border:"none", outline:"none", color:C.white, fontSize:24, fontWeight:700, fontFamily:"'Montserrat',sans-serif" }}/>
@@ -2716,7 +2775,7 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
         {/* Nota opcional */}
         <div style={{ padding:"16px 24px 0" }}>
           <input placeholder="Nota (opcional)" value={nota} onChange={e=>setNota(e.target.value)}
-            style={{ width:"100%", background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:14, padding:"12px 16px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:13, outline:"none" }}/>
+            style={{ width:"100%", background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:14, padding:"12px 16px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:13, outline:"none" }}/>
         </div>
 
         {errorMsg && <p style={{ padding:"12px 24px 0", fontSize:12, color:C.red, fontWeight:600 }}>⚠️ {errorMsg}</p>}
@@ -2724,7 +2783,7 @@ const TransferenciaScreen = ({ state, setAppState, navigate, goBack }) => {
         {/* CTA */}
         <div style={{ padding:"24px 24px 0" }}>
           <button className="tap" onClick={handleTransfer}
-            style={{ width:"100%", padding:"16px", borderRadius:16, background:canTransfer?`linear-gradient(135deg,#26A17B,#1a7a5c)`:"rgba(255,255,255,0.06)", border:canTransfer?"none":`1px solid ${C.border}`, color:canTransfer?"#fff":C.g3, fontSize:15, fontWeight:700, fontFamily:"'Montserrat',sans-serif", cursor:canTransfer?"pointer":"not-allowed", boxShadow:canTransfer?"0 4px 24px rgba(38,161,123,0.4)":"none", transition:"all 0.3s" }}>
+            style={{ width:"100%", padding:"16px", borderRadius:16, background:canTransfer?`linear-gradient(135deg,#26A17B,#1a7a5c)`:"var(--w06)", border:canTransfer?"none":`1px solid ${C.border}`, color:canTransfer?"#fff":C.g3, fontSize:15, fontWeight:700, fontFamily:"'Montserrat',sans-serif", cursor:canTransfer?"pointer":"not-allowed", boxShadow:canTransfer?"0 4px 24px rgba(38,161,123,0.4)":"none", transition:"all 0.3s" }}>
             Transferir
           </button>
         </div>
@@ -2797,11 +2856,11 @@ const CategoriasScreen = ({ state, setAppState, navigate, goBack }) => {
 
   return (
     <div style={{ background:C.bg, minHeight:"100vh", paddingBottom:100, fontFamily:"'Montserrat',sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(33,150,243,0.2) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(33,150,243,0.2) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:`1px solid ${C.borderL}`, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={18} color={C.white}/>
           </button>
           <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:700, color:C.white }}>Categorías</h1>
@@ -2815,12 +2874,12 @@ const CategoriasScreen = ({ state, setAppState, navigate, goBack }) => {
         {/* Add/Edit form */}
         {showAdd && (
           <div style={{ padding:"16px 24px 0", animation:"fadeUp 0.3s ease" }}>
-            <div style={{ background:"rgba(255,255,255,0.04)", border:`1px solid ${C.border}`, borderRadius:22, padding:"20px 18px" }}>
+            <div style={{ background:"var(--w04)", border:`1px solid ${C.border}`, borderRadius:22, padding:"20px 18px" }}>
               <p style={{ margin:"0 0 16px", fontSize:15, fontWeight:700, color:C.white }}>{editIdx!==null?"Editar categoría":"Nueva categoría"}</p>
 
               <p style={{ margin:"0 0 8px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Nombre</p>
               <input placeholder="Ej: Mascotas, Gimnasio..." value={form.label} onChange={e=>setForm(f=>({...f,label:e.target.value}))}
-                style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"12px 14px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, outline:"none", marginBottom:16 }}/>
+                style={{ width:"100%", background:"var(--w05)", border:`1px solid ${C.border}`, borderRadius:12, padding:"12px 14px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:14, outline:"none", marginBottom:16 }}/>
 
               <p style={{ margin:"0 0 8px", fontSize:11, color:C.g2, textTransform:"uppercase", letterSpacing:"0.08em" }}>Ícono</p>
               <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
@@ -2856,7 +2915,7 @@ const CategoriasScreen = ({ state, setAppState, navigate, goBack }) => {
                 <button className="tap" onClick={handleSave} style={{ flex:1, padding:"13px", borderRadius:14, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer", boxShadow:`0 0 16px ${C.accentG}` }}>
                   {editIdx!==null?"Guardar":"Crear"}
                 </button>
-                <button className="tap" onClick={resetForm} style={{ flex:1, padding:"13px", borderRadius:14, background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, color:C.g1, fontSize:13, fontWeight:600, cursor:"pointer" }}>
+                <button className="tap" onClick={resetForm} style={{ flex:1, padding:"13px", borderRadius:14, background:"var(--w06)", border:`1px solid ${C.border}`, color:C.g1, fontSize:13, fontWeight:600, cursor:"pointer" }}>
                   Cancelar
                 </button>
               </div>
@@ -2868,7 +2927,7 @@ const CategoriasScreen = ({ state, setAppState, navigate, goBack }) => {
         <div style={{ padding:"20px 24px 0", display:"flex", flexDirection:"column", gap:8 }}>
           {cats.map((c,i)=>(
             <div key={c.key} className="tap" onClick={()=>handleEdit(i)}
-              style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 16px", background:"rgba(255,255,255,0.03)", border:`1px solid ${C.border}`, borderRadius:16, cursor:"pointer", animation:`fadeUp 0.3s ease ${i*0.03}s both` }}>
+              style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 16px", background:"var(--w03)", border:`1px solid ${C.border}`, borderRadius:16, cursor:"pointer", animation:`fadeUp 0.3s ease ${i*0.03}s both` }}>
               <div style={{ width:42, height:42, borderRadius:14, background:`${c.color}18`, border:`1px solid ${c.color}25`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                 <c.Icon size={18} color={c.color}/>
               </div>
@@ -2883,21 +2942,21 @@ const CategoriasScreen = ({ state, setAppState, navigate, goBack }) => {
 };
 
 const PlaceholderScreen = ({ title, color="#B44DFF", navigate, goBack }) => (
-  <div style={{ background:"#050505", minHeight:"100vh", paddingBottom:100, fontFamily:"Montserrat,sans-serif" }}>
-    <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:`radial-gradient(circle,${color}30 0%,transparent 70%)`, filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+  <div style={{ background:"var(--bg)", minHeight:"100vh", paddingBottom:100, fontFamily:"Montserrat,sans-serif" }}>
+    <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:`radial-gradient(circle,${color}30 0%,transparent 70%)`, zIndex:0, pointerEvents:"none" }}/>
     <div style={{ position:"relative", zIndex:1 }}>
       <StatusBar/>
       <div style={{ padding:"16px 24px 0", display:"flex", alignItems:"center", gap:12 }}>
-        <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.14)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
-          <Ic.Back size={18} color="#FFFFFF"/>
+        <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:"1px solid var(--w14)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <Ic.Back size={18} color="var(--ink)"/>
         </button>
-        <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:"#FFFFFF" }}>{title}</h1>
+        <h1 style={{ margin:0, fontSize:22, fontWeight:700, color:"var(--ink)" }}>{title}</h1>
       </div>
       <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"80px 32px", textAlign:"center" }}>
         <div style={{ width:72, height:72, borderRadius:24, background:`${color}18`, border:`1px solid ${color}30`, display:"flex", alignItems:"center", justifyContent:"center", marginBottom:20 }}>
           <Ic.Zap size={32} color={color}/>
         </div>
-        <p style={{ margin:"0 0 8px", fontSize:20, fontWeight:700, color:"#FFFFFF" }}>{title}</p>
+        <p style={{ margin:"0 0 8px", fontSize:20, fontWeight:700, color:"var(--ink)" }}>{title}</p>
         <p style={{ margin:"0 0 24px", fontSize:14, color:"#888888", lineHeight:1.6 }}>Esta sección está en desarrollo y estará disponible muy pronto. 🚀</p>
         <button className="tap" onClick={goBack} style={{ padding:"12px 28px", borderRadius:100, background:"linear-gradient(135deg,#8B00FF,#6600CC)", border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer" }}>
           ← Volver
@@ -2918,23 +2977,23 @@ const HerramientasScreen = ({ state, navigate, goBack }) => {
     { key:"transferencia", label:"Transferencias",    sub:"Entre tus cuentas",          Icon:Ic.ArrowDn,  color:"#26A17B" },
   ];
   return (
-    <div style={{ background:"#050505", minHeight:"100vh", paddingBottom:100, fontFamily:"Montserrat,sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+    <div style={{ background:"var(--bg)", minHeight:"100vh", paddingBottom:100, fontFamily:"Montserrat,sans-serif" }}>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(139,0,255,0.3) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         <div style={{ padding:"16px 24px 20px" }}>
-          <h1 style={{ margin:"0 0 4px", fontSize:24, fontWeight:700, color:"#FFFFFF" }}>Herramientas</h1>
+          <h1 style={{ margin:"0 0 4px", fontSize:24, fontWeight:700, color:"var(--ink)" }}>Herramientas</h1>
           <p style={{ margin:0, fontSize:13, color:"#888888" }}>Todo lo que necesitás en un lugar</p>
         </div>
         <div style={{ padding:"0 24px", display:"flex", flexDirection:"column", gap:10 }}>
           {tools.map((t,i)=>(
-            <div key={t.key} className="tap" onClick={()=>navigate(t.key)} style={{ background:"rgba(255,255,255,0.04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid rgba(255,255,255,0.09)", borderRadius:22, padding:"18px 20px", cursor:"pointer", animation:`fadeUp 0.35s ease ${i*0.05}s both` }}>
+            <div key={t.key} className="tap" onClick={()=>navigate(t.key)} style={{ background:"var(--w04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid var(--w09)", borderRadius:22, padding:"18px 20px", cursor:"pointer", animation:`fadeUp 0.35s ease ${i*0.05}s both` }}>
               <div style={{ display:"flex", alignItems:"center", gap:16 }}>
                 <div style={{ width:46, height:46, borderRadius:15, background:`${t.color}18`, border:`1px solid ${t.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                   <t.Icon size={22} color={t.color}/>
                 </div>
                 <div style={{ flex:1 }}>
-                  <p style={{ margin:0, fontSize:15, fontWeight:600, color:"#FFFFFF" }}>{t.label}</p>
+                  <p style={{ margin:0, fontSize:15, fontWeight:600, color:"var(--ink)" }}>{t.label}</p>
                   <p style={{ margin:"3px 0 0", fontSize:12, color:"#888888" }}>{t.sub}</p>
                 </div>
                 <Ic.ChevR size={16} color="#444444"/>
@@ -2950,14 +3009,7 @@ const HerramientasScreen = ({ state, navigate, goBack }) => {
 const GestorDeudas = ({ state, navigate, goBack }) => {
   const [tab,setTab]         = useState("me_deben");
   const [showAdd,setShowAdd] = useState(false);
-  const [deudas,setDeudas]   = useState([
-    { id:1, nombre:"Juan Pablo", monto:8500,  pagado:0,     vence:"28 Mar", estado:"pendiente", tipo:"me_deben", color:"#FF6B35" },
-    { id:2, nombre:"Sofía R.",   monto:25000, pagado:10000, vence:"02 Abr", estado:"parcial",   tipo:"me_deben", color:"#B44DFF" },
-    { id:3, nombre:"Diego V.",   monto:42000, pagado:0,     vence:"25 Mar", estado:"vencido",   tipo:"me_deben", color:"#FF3D57" },
-    { id:4, nombre:"Toni M.",    monto:12000, pagado:4000,  vence:"30 Mar", estado:"parcial",   tipo:"yo_debo",  color:"#FFB800" },
-    { id:5, nombre:"Luis M.",    monto:6500,  pagado:0,     vence:"22 Mar", estado:"vencido",   tipo:"yo_debo",  color:"#FF3D57" },
-    { id:6, nombre:"Banco",      monto:85000, pagado:85000, vence:"—",      estado:"saldado",   tipo:"yo_debo",  color:"#00E676" },
-  ]);
+  const [deudas,setDeudas]   = useState([]);
   const [form,setForm] = useState({nombre:"",monto:"",vence:""});
 
   const lista       = deudas.filter(d=>d.tipo===tab);
@@ -2975,21 +3027,21 @@ const GestorDeudas = ({ state, navigate, goBack }) => {
   };
 
   return (
-    <div style={{ background:"#050505", minHeight:"100vh", paddingBottom:100, fontFamily:"Montserrat,sans-serif" }}>
-      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(255,61,87,0.2) 0%,transparent 70%)", filter:"blur(8px)", zIndex:0, pointerEvents:"none" }}/>
+    <div style={{ background:"var(--bg)", minHeight:"100vh", paddingBottom:100, fontFamily:"Montserrat,sans-serif" }}>
+      <div style={{ position:"fixed", top:-60, left:"50%", transform:"translateX(-50%)", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(255,61,87,0.2) 0%,transparent 70%)", zIndex:0, pointerEvents:"none" }}/>
       <div style={{ position:"relative", zIndex:1 }}>
         <StatusBar/>
         <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 24px 0" }}>
-          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.14)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
-            <Ic.Back size={18} color="#FFFFFF"/>
+          <button className="tap" onClick={goBack} style={{ width:40, height:40, borderRadius:"50%", background:"var(--w06)", border:"1px solid var(--w14)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+            <Ic.Back size={18} color="var(--ink)"/>
           </button>
-          <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:700, color:"#FFFFFF" }}>Gestor de Deudas</h1>
+          <h1 style={{ flex:1, margin:0, fontSize:22, fontWeight:700, color:"var(--ink)" }}>Gestor de Deudas</h1>
           <button className="tap" onClick={()=>setShowAdd(s=>!s)} style={{ width:40, height:40, borderRadius:"50%", background:"linear-gradient(135deg,#8B00FF,#6600CC)", border:"none", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", boxShadow:"0 0 16px rgba(139,0,255,0.5)" }}>
             <Ic.Plus size={18} color="#fff" sw={2.5}/>
           </button>
         </div>
         <div style={{ padding:"14px 24px 0" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:16, padding:5 }}>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, background:"var(--w04)", border:"1px solid var(--w08)", borderRadius:16, padding:5 }}>
             {[{key:"me_deben",label:"Me deben",color:"#00E676"},{key:"yo_debo",label:"Yo debo",color:"#FF3D57"}].map(t=>(
               <button key={t.key} className="tap" onClick={()=>setTab(t.key)} style={{ padding:"10px 0", borderRadius:12, cursor:"pointer", border:"none", background:tab===t.key?`${t.color}14`:"transparent", display:"flex", alignItems:"center", justifyContent:"center", gap:8, transition:"all 0.2s" }}>
                 <div style={{ width:6, height:6, borderRadius:"50%", background:tab===t.key?t.color:"#444444", boxShadow:tab===t.key?`0 0 6px ${t.color}`:"none" }}/>
@@ -2999,10 +3051,10 @@ const GestorDeudas = ({ state, navigate, goBack }) => {
           </div>
         </div>
         <div style={{ padding:"12px 24px 0" }}>
-          <div style={{ background:"rgba(255,255,255,0.04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid rgba(255,255,255,0.09)", borderRadius:22, padding:"18px 20px" }}>
+          <div style={{ background:"var(--w04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid var(--w09)", borderRadius:22, padding:"18px 20px" }}>
             <div style={{ display:"flex", gap:0 }}>
-              {[{l:"Pendiente",v:`$ ${totalPend.toLocaleString("es-AR")}`,c:tab==="me_deben"?"#00E676":"#FF3D57"},{l:"Vencidas",v:String(vencidas),c:vencidas>0?"#FF3D57":"#888888"},{l:"Total",v:String(lista.length),c:"#FFFFFF"}].map((s,i)=>(
-                <div key={s.l} style={{ flex:1, borderLeft:i>0?"1px solid rgba(255,255,255,0.06)":"none", paddingLeft:i>0?14:0 }}>
+              {[{l:"Pendiente",v:`$ ${totalPend.toLocaleString("es-AR")}`,c:tab==="me_deben"?"#00E676":"#FF3D57"},{l:"Vencidas",v:String(vencidas),c:vencidas>0?"#FF3D57":"#888888"},{l:"Total",v:String(lista.length),c:"var(--ink)"}].map((s,i)=>(
+                <div key={s.l} style={{ flex:1, borderLeft:i>0?"1px solid var(--w06)":"none", paddingLeft:i>0?14:0 }}>
                   <p style={{ margin:"0 0 3px", fontSize:10, color:"#888888", textTransform:"uppercase", letterSpacing:"0.08em" }}>{s.l}</p>
                   <p style={{ margin:0, fontSize:18, fontWeight:700, color:s.c }}>{s.v}</p>
                 </div>
@@ -3012,14 +3064,14 @@ const GestorDeudas = ({ state, navigate, goBack }) => {
         </div>
         {showAdd && (
           <div style={{ padding:"12px 24px 0", animation:"fadeUp 0.3s ease" }}>
-            <div style={{ background:"rgba(255,255,255,0.04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid rgba(255,255,255,0.09)", borderRadius:22, padding:"18px" }}>
-              <p style={{ margin:"0 0 14px", fontSize:14, fontWeight:700, color:"#FFFFFF" }}>Nueva deuda</p>
+            <div style={{ background:"var(--w04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid var(--w09)", borderRadius:22, padding:"18px" }}>
+              <p style={{ margin:"0 0 14px", fontSize:14, fontWeight:700, color:"var(--ink)" }}>Nueva deuda</p>
               {[{p:"Nombre (ej: Juan Pablo)",k:"nombre",t:"text"},{p:"Monto en ARS",k:"monto",t:"number"},{p:"Fecha vencimiento (ej: 30 Abr)",k:"vence",t:"text"}].map(f=>(
-                <input key={f.k} type={f.t} placeholder={f.p} value={form[f.k]} onChange={e=>setForm(d=>({...d,[f.k]:e.target.value}))} style={{ width:"100%", background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:12, padding:"12px 14px", color:"#FFFFFF", fontFamily:"Montserrat,sans-serif", fontSize:13, outline:"none", marginBottom:10 }}/>
+                <input key={f.k} type={f.t} placeholder={f.p} value={form[f.k]} onChange={e=>setForm(d=>({...d,[f.k]:e.target.value}))} style={{ width:"100%", background:"var(--w05)", border:"1px solid var(--w08)", borderRadius:12, padding:"12px 14px", color:"var(--ink)", fontFamily:"Montserrat,sans-serif", fontSize:13, outline:"none", marginBottom:10 }}/>
               ))}
               <div style={{ display:"flex", gap:8 }}>
                 <button className="tap" onClick={addDeuda} style={{ flex:1, padding:"12px", borderRadius:14, background:"linear-gradient(135deg,#8B00FF,#6600CC)", border:"none", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer" }}>Agregar</button>
-                <button className="tap" onClick={()=>setShowAdd(false)} style={{ flex:1, padding:"12px", borderRadius:14, background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.08)", color:"#CCCCCC", fontSize:13, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
+                <button className="tap" onClick={()=>setShowAdd(false)} style={{ flex:1, padding:"12px", borderRadius:14, background:"var(--w06)", border:"1px solid var(--w08)", color:"#CCCCCC", fontSize:13, fontWeight:600, cursor:"pointer" }}>Cancelar</button>
               </div>
             </div>
           </div>
@@ -3034,23 +3086,23 @@ const GestorDeudas = ({ state, navigate, goBack }) => {
                 {items.map(d=>{
                   const pct = Math.min((d.pagado/d.monto)*100,100);
                   return (
-                    <div key={d.id} style={{ background:"rgba(255,255,255,0.04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid rgba(255,255,255,0.09)", borderRadius:22, padding:"16px 18px", marginBottom:10 }}>
+                    <div key={d.id} style={{ background:"var(--w04)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", border:"1px solid var(--w09)", borderRadius:22, padding:"16px 18px", marginBottom:10 }}>
                       <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:d.estado!=="saldado"?10:0 }}>
                         <div style={{ width:42, height:42, borderRadius:14, background:`${d.color}18`, border:`1px solid ${d.color}30`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                           <span style={{ fontSize:14, fontWeight:700, color:d.color }}>{d.nombre[0]}</span>
                         </div>
                         <div style={{ flex:1 }}>
-                          <p style={{ margin:0, fontSize:14, fontWeight:600, color:"#FFFFFF" }}>{d.nombre}</p>
+                          <p style={{ margin:0, fontSize:14, fontWeight:600, color:"var(--ink)" }}>{d.nombre}</p>
                           <p style={{ margin:"2px 0 0", fontSize:12, color:"#888888" }}>Vence {d.vence}</p>
                         </div>
                         <div style={{ textAlign:"right" }}>
-                          <p style={{ margin:"0 0 4px", fontSize:15, fontWeight:700, color:tab==="me_deben"?"#00E676":"#FFFFFF" }}>$ {d.monto.toLocaleString("es-AR")}</p>
+                          <p style={{ margin:"0 0 4px", fontSize:15, fontWeight:700, color:tab==="me_deben"?"#00E676":"var(--ink)" }}>$ {d.monto.toLocaleString("es-AR")}</p>
                           <span style={{ fontSize:10, color:SC[estado], background:`${SC[estado]}18`, border:`1px solid ${SC[estado]}30`, borderRadius:100, padding:"2px 8px", fontWeight:700 }}>{SL[estado]}</span>
                         </div>
                       </div>
                       {d.estado!=="saldado" && (
                         <>
-                          <div style={{ height:4, borderRadius:100, background:"rgba(255,255,255,0.06)", overflow:"hidden", marginBottom:6 }}>
+                          <div style={{ height:4, borderRadius:100, background:"var(--w06)", overflow:"hidden", marginBottom:6 }}>
                             <div style={{ height:"100%", width:`${pct}%`, borderRadius:100, background:d.estado==="vencido"?"#FF3D57":"#8B00FF", transition:"width 0.6s ease" }}/>
                           </div>
                           <div style={{ display:"flex", justifyContent:"space-between" }}>
@@ -3173,8 +3225,8 @@ const BottomNavAnimated = ({ active, navigate, fabOpen, onFab }) => {
   ];
 
   return (
-    <div style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:390, zIndex:200 }}>
-      <div style={{ background:"rgba(5,5,5,0.92)", backdropFilter:"blur(30px) saturate(200%)", WebkitBackdropFilter:"blur(30px) saturate(200%)", borderTop:"1px solid rgba(255,255,255,0.07)", display:"flex", alignItems:"center", padding:"12px 8px 28px" }}>
+    <div className="app-nav" style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:390, zIndex:200 }}>
+      <div style={{ background:"var(--nav-bg)", backdropFilter:"blur(30px) saturate(200%)", WebkitBackdropFilter:"blur(30px) saturate(200%)", borderTop:"1px solid var(--w07)", display:"flex", alignItems:"center", padding:"12px 8px 28px" }}>
         {items.map((item,i)=>{
           if(item.key==="fab") return (
             <div key="fab" style={{ flex:1, display:"flex", justifyContent:"center" }}>
@@ -3271,7 +3323,7 @@ const ProfileSelector = ({ onSelect, onNew }) => {
         {profiles.length>0 && (
           <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:16 }}>
             {profiles.map(p=>(
-              <div key={p.id} className="tap" onClick={()=>onSelect(p)} style={{ display:"flex", alignItems:"center", gap:14, padding:"16px 18px", background:"rgba(255,255,255,0.05)", border:`1px solid ${p.accentColor||C.accentL}30`, borderRadius:20, cursor:"pointer", transition:"all 0.2s" }}>
+              <div key={p.id} className="tap" onClick={()=>onSelect(p)} style={{ display:"flex", alignItems:"center", gap:14, padding:"16px 18px", background:"var(--w05)", border:`1px solid ${p.accentColor||C.accentL}30`, borderRadius:20, cursor:"pointer", transition:"all 0.2s" }}>
                 <div style={{ width:50, height:50, borderRadius:"50%", background:`linear-gradient(135deg,${p.accentColor||C.accent},${p.accentColor||C.accentB}cc)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, flexShrink:0, boxShadow:`0 0 20px ${p.accentColor||C.accentG}` }}>
                   {p.avatar || p.nombre[0]}
                 </div>
@@ -3286,7 +3338,7 @@ const ProfileSelector = ({ onSelect, onNew }) => {
         )}
 
         {/* Crear nuevo */}
-        <button className="tap" onClick={onNew} style={{ width:"100%", padding:"16px", borderRadius:20, background:profiles.length>0?"rgba(255,255,255,0.06)":`linear-gradient(135deg,${C.accent},${C.accentB})`, border:profiles.length>0?`1px solid ${C.border}`:"none", color:"#fff", fontSize:15, fontWeight:700, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:10, boxShadow:profiles.length>0?"none":`0 8px 32px ${C.accentG}` }}>
+        <button className="tap" onClick={onNew} style={{ width:"100%", padding:"16px", borderRadius:20, background:profiles.length>0?"var(--w06)":`linear-gradient(135deg,${C.accent},${C.accentB})`, border:profiles.length>0?`1px solid ${C.border}`:"none", color:"#fff", fontSize:15, fontWeight:700, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:10, boxShadow:profiles.length>0?"none":`0 8px 32px ${C.accentG}` }}>
           <Ic.Plus size={18} color="#fff" sw={2.5}/>
           {profiles.length>0?"Nuevo perfil":"Crear mi perfil"}
         </button>
@@ -3349,11 +3401,11 @@ const RegistroScreen = ({ onComplete }) => {
       {/* Header con progreso */}
       <div style={{ position:"relative", zIndex:1, padding:"20px 28px 0", display:"flex", alignItems:"center", gap:14 }}>
         {step>0 && (
-          <button className="tap" onClick={()=>setStep(s=>s-1)} style={{ width:36, height:36, borderRadius:"50%", background:"rgba(255,255,255,0.07)", border:"1px solid rgba(255,255,255,0.12)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+          <button className="tap" onClick={()=>setStep(s=>s-1)} style={{ width:36, height:36, borderRadius:"50%", background:"var(--w07)", border:"1px solid var(--w12)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
             <Ic.Back size={16} color={C.g2}/>
           </button>
         )}
-        <div style={{ flex:1, height:3, background:"rgba(255,255,255,0.1)", borderRadius:100, overflow:"hidden" }}>
+        <div style={{ flex:1, height:3, background:"var(--w10)", borderRadius:100, overflow:"hidden" }}>
           <div style={{ height:"100%", width:`${((step+1)/totalSteps)*100}%`, background:`linear-gradient(90deg,${accent.main},${accent.b})`, borderRadius:100, transition:"width 0.4s cubic-bezier(0.34,1.56,0.64,1)" }}/>
         </div>
         <span style={{ fontSize:12, color:C.g2, fontWeight:600, whiteSpace:"nowrap" }}>{step+1}/{totalSteps}</span>
@@ -3371,7 +3423,7 @@ const RegistroScreen = ({ onComplete }) => {
           <div>
             <input autoFocus value={nombre} onChange={e=>setNombre(e.target.value)} onKeyDown={e=>e.key==="Enter"&&nombre.trim()&&setStep(1)}
               placeholder="Tu nombre..."
-              style={{ width:"100%", background:"rgba(255,255,255,0.07)", border:`2px solid ${nombre?accent.main+"80":"rgba(255,255,255,0.12)"}`, borderRadius:18, padding:"18px 20px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:22, fontWeight:700, outline:"none", transition:"border-color 0.2s" }}/>
+              style={{ width:"100%", background:"var(--w07)", border:`2px solid ${nombre?accent.main+"80":"var(--w12)"}`, borderRadius:18, padding:"18px 20px", color:C.white, fontFamily:"'Montserrat',sans-serif", fontSize:22, fontWeight:700, outline:"none", transition:"border-color 0.2s" }}/>
             {nombre && (
               <p style={{ margin:"14px 0 0", fontSize:14, color:C.g2, animation:"fadeUp 0.3s ease" }}>
                 Hola, <span style={{ color:C.white, fontWeight:700 }}>{nombre}</span> 👋
@@ -3388,7 +3440,7 @@ const RegistroScreen = ({ onComplete }) => {
             </div>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:10 }}>
               {EMOJIS_REG.map(e=>(
-                <button key={e} className="tap" onClick={()=>setAvatar(e)} style={{ aspectRatio:"1", background:avatar===e?`${accent.main}20`:"rgba(255,255,255,0.05)", border:`1.5px solid ${avatar===e?accent.main:"rgba(255,255,255,0.08)"}`, borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, cursor:"pointer", transition:"all 0.2s", boxShadow:avatar===e?`0 0 16px ${accent.main}44`:"none" }}>
+                <button key={e} className="tap" onClick={()=>setAvatar(e)} style={{ aspectRatio:"1", background:avatar===e?`${accent.main}20`:"var(--w05)", border:`1.5px solid ${avatar===e?accent.main:"var(--w08)"}`, borderRadius:16, display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, cursor:"pointer", transition:"all 0.2s", boxShadow:avatar===e?`0 0 16px ${accent.main}44`:"none" }}>
                   {e}
                 </button>
               ))}
@@ -3400,7 +3452,7 @@ const RegistroScreen = ({ onComplete }) => {
         {step===2 && (
           <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
             {MONEDAS_REG.map(m=>(
-              <div key={m.key} className="tap" onClick={()=>setMoneda(m.key)} style={{ display:"flex", alignItems:"center", gap:14, padding:"16px 18px", borderRadius:18, cursor:"pointer", background:moneda===m.key?`${accent.main}14`:"rgba(255,255,255,0.04)", border:`1.5px solid ${moneda===m.key?accent.main+"60":"rgba(255,255,255,0.08)"}`, transition:"all 0.2s" }}>
+              <div key={m.key} className="tap" onClick={()=>setMoneda(m.key)} style={{ display:"flex", alignItems:"center", gap:14, padding:"16px 18px", borderRadius:18, cursor:"pointer", background:moneda===m.key?`${accent.main}14`:"var(--w04)", border:`1.5px solid ${moneda===m.key?accent.main+"60":"var(--w08)"}`, transition:"all 0.2s" }}>
                 <span style={{ fontSize:26 }}>{m.flag}</span>
                 <div style={{ flex:1 }}>
                   <p style={{ margin:0, fontSize:16, fontWeight:700, color:moneda===m.key?C.white:C.g1 }}>{m.key}</p>
@@ -3416,7 +3468,7 @@ const RegistroScreen = ({ onComplete }) => {
         {step===3 && (
           <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
             {PAISES_REG.map(p=>(
-              <button key={p} className="tap" onClick={()=>setPais(p)} style={{ padding:"10px 18px", borderRadius:100, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:13, fontWeight:600, border:`1.5px solid ${pais===p?accent.main+"60":"rgba(255,255,255,0.1)"}`, background:pais===p?`${accent.main}18`:"rgba(255,255,255,0.04)", color:pais===p?C.white:C.g2, transition:"all 0.2s", boxShadow:pais===p?`0 0 12px ${accent.main}44`:"none" }}>
+              <button key={p} className="tap" onClick={()=>setPais(p)} style={{ padding:"10px 18px", borderRadius:100, cursor:"pointer", fontFamily:"'Montserrat',sans-serif", fontSize:13, fontWeight:600, border:`1.5px solid ${pais===p?accent.main+"60":"var(--w10)"}`, background:pais===p?`${accent.main}18`:"var(--w04)", color:pais===p?C.white:C.g2, transition:"all 0.2s", boxShadow:pais===p?`0 0 12px ${accent.main}44`:"none" }}>
                 {p}
               </button>
             ))}
@@ -3428,7 +3480,7 @@ const RegistroScreen = ({ onComplete }) => {
           <div>
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:20 }}>
               {ACCENT_COLORS.map(a=>(
-                <div key={a.name} className="tap" onClick={()=>setAccent(a)} style={{ padding:"16px", borderRadius:18, cursor:"pointer", background:accent.name===a.name?`${a.main}18`:"rgba(255,255,255,0.04)", border:`1.5px solid ${accent.name===a.name?a.main+"60":"rgba(255,255,255,0.08)"}`, display:"flex", alignItems:"center", gap:12, transition:"all 0.2s" }}>
+                <div key={a.name} className="tap" onClick={()=>setAccent(a)} style={{ padding:"16px", borderRadius:18, cursor:"pointer", background:accent.name===a.name?`${a.main}18`:"var(--w04)", border:`1.5px solid ${accent.name===a.name?a.main+"60":"var(--w08)"}`, display:"flex", alignItems:"center", gap:12, transition:"all 0.2s" }}>
                   <div style={{ width:38, height:38, borderRadius:12, background:`linear-gradient(135deg,${a.main},${a.b})`, boxShadow:accent.name===a.name?`0 0 18px ${a.main}66`:"none", flexShrink:0 }}/>
                   <div>
                     <p style={{ margin:0, fontSize:14, fontWeight:700, color:accent.name===a.name?C.white:C.g1 }}>{a.name}</p>
@@ -3453,7 +3505,7 @@ const RegistroScreen = ({ onComplete }) => {
 
       {/* Footer */}
       <div style={{ position:"relative", zIndex:1, padding:"20px 28px 48px" }}>
-        <button className="tap" onClick={()=> step<totalSteps-1 ? setStep(s=>s+1) : finish()} disabled={!canContinue} style={{ width:"100%", padding:"17px", borderRadius:20, background:canContinue?`linear-gradient(135deg,${accent.main},${accent.b})`:"rgba(255,255,255,0.06)", border:"none", color:canContinue?"#fff":C.g3, fontSize:16, fontWeight:700, cursor:canContinue?"pointer":"default", boxShadow:canContinue?`0 8px 32px ${accent.main}55`:"none", transition:"all 0.3s" }}>
+        <button className="tap" onClick={()=> step<totalSteps-1 ? setStep(s=>s+1) : finish()} disabled={!canContinue} style={{ width:"100%", padding:"17px", borderRadius:20, background:canContinue?`linear-gradient(135deg,${accent.main},${accent.b})`:"var(--w06)", border:"none", color:canContinue?"#fff":C.g3, fontSize:16, fontWeight:700, cursor:canContinue?"pointer":"default", boxShadow:canContinue?`0 8px 32px ${accent.main}55`:"none", transition:"all 0.3s" }}>
           {step<totalSteps-1 ? "Continuar →" : "¡Empezar! 🚀"}
         </button>
       </div>
@@ -3499,11 +3551,11 @@ const TourScreen = ({ profile, onDone }) => {
 
       {/* Card de explicación */}
       <div style={{ position:"absolute", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:390, zIndex:10, animation:"slideUp 0.4s cubic-bezier(0.32,0.72,0,1)" }}>
-        <div style={{ background:"#0f0f0f", borderRadius:"28px 28px 0 0", border:`1px solid ${accent}30`, borderBottom:"none", padding:"24px 28px 48px", boxShadow:`0 -20px 60px rgba(0,0,0,0.8)` }}>
+        <div style={{ background:"var(--panel)", borderRadius:"28px 28px 0 0", border:`1px solid ${accent}30`, borderBottom:"none", padding:"24px 28px 48px", boxShadow:`0 -20px 60px rgba(0,0,0,0.8)` }}>
           {/* Progreso */}
           <div style={{ display:"flex", gap:6, marginBottom:20, justifyContent:"center" }}>
             {TOUR.map((_,i)=>(
-              <div key={i} onClick={()=>setStep(i)} style={{ height:4, borderRadius:100, width:i===step?32:8, background:i===step?accent:"rgba(255,255,255,0.15)", transition:"all 0.3s cubic-bezier(0.34,1.56,0.64,1)", cursor:"pointer" }}/>
+              <div key={i} onClick={()=>setStep(i)} style={{ height:4, borderRadius:100, width:i===step?32:8, background:i===step?accent:"var(--w15)", transition:"all 0.3s cubic-bezier(0.34,1.56,0.64,1)", cursor:"pointer" }}/>
             ))}
           </div>
 
@@ -3518,7 +3570,7 @@ const TourScreen = ({ profile, onDone }) => {
 
           {/* Botones */}
           <div style={{ display:"flex", gap:10 }}>
-            <button className="tap" onClick={onDone} style={{ flex:1, padding:"13px", borderRadius:16, background:"rgba(255,255,255,0.06)", border:`1px solid ${C.border}`, color:C.g2, fontSize:13, fontWeight:600, cursor:"pointer" }}>
+            <button className="tap" onClick={onDone} style={{ flex:1, padding:"13px", borderRadius:16, background:"var(--w06)", border:`1px solid ${C.border}`, color:C.g2, fontSize:13, fontWeight:600, cursor:"pointer" }}>
               Saltar tour
             </button>
             <button className="tap" onClick={()=>isLast?onDone():setStep(s=>s+1)} style={{ flex:2, padding:"13px", borderRadius:16, background:`linear-gradient(135deg,${accent},${profile.accentB||C.accentB})`, border:"none", color:"#fff", fontSize:14, fontWeight:700, cursor:"pointer", boxShadow:`0 0 20px ${accent}55` }}>
@@ -3555,6 +3607,14 @@ export default function FinApp() {
   const [showTx,     setShowTx]     = useState(false);
   const [appState,   setAppState]   = useState(INITIAL_STATE);
   const [direction,  setDirection]  = useState("forward");
+
+  // Aplicar tema guardado (claro/oscuro) al montar
+  useEffect(()=>{
+    try {
+      const t = localStorage.getItem("finapp_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch {}
+  },[]);
 
   // Persistir appState en localStorage cuando cambia
   useEffect(()=>{
@@ -3722,8 +3782,38 @@ export default function FinApp() {
     <>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap');
+        :root{
+          --bg:#050505;
+          --ink:#FFFFFF; --ink-2:#CCCCCC; --ink-3:#888888; --ink-4:#444444;
+          --border:rgba(255, 255, 255, 0.08); --border-strong:rgba(255, 255, 255, 0.14);
+          --w03:rgba(255, 255, 255, 0.03); --w04:rgba(255, 255, 255, 0.04); --w05:rgba(255, 255, 255, 0.05);
+          --w06:rgba(255, 255, 255, 0.06); --w07:rgba(255, 255, 255, 0.07); --w08:rgba(255, 255, 255, 0.08);
+          --w09:rgba(255, 255, 255, 0.09); --w10:rgba(255, 255, 255, 0.10); --w12:rgba(255, 255, 255, 0.12);
+          --w14:rgba(255, 255, 255, 0.14); --w15:rgba(255, 255, 255, 0.15); --w22:rgba(255, 255, 255, 0.22);
+          --w25:rgba(255, 255, 255, 0.25); --w30:rgba(255, 255, 255, 0.30); --w32:rgba(255, 255, 255, 0.32);
+          --w35:rgba(255, 255, 255, 0.35); --w40:rgba(255, 255, 255, 0.40); --w65:rgba(255, 255, 255, 0.65);
+          --app-bg:linear-gradient(180deg,#0D0020 0%,#060010 25%,#000000 50%);
+          --nav-bg:rgba(5, 5, 5, 0.92);
+          --panel:#111111;
+          --shadow-strong:0 40px 120px -20px rgba(0,0,0,0.85), 0 0 90px -10px rgba(139,0,255,0.20);
+        }
+        [data-theme="light"]{
+          --bg:#F1EEF8;
+          --ink:#17131F; --ink-2:#3A3346; --ink-3:#5E5670; --ink-4:#A39CB2;
+          --border:rgba(23,19,31,0.12); --border-strong:rgba(23,19,31,0.20);
+          --w03:rgba(255,255,255,0.55); --w04:rgba(255,255,255,0.7); --w05:rgba(255,255,255,0.8);
+          --w06:rgba(255,255,255,0.85); --w07:rgba(23,19,31,0.09); --w08:rgba(23,19,31,0.11);
+          --w09:rgba(23,19,31,0.10); --w10:rgba(23,19,31,0.12); --w12:rgba(23,19,31,0.10);
+          --w14:rgba(23,19,31,0.13); --w15:rgba(23,19,31,0.14); --w22:rgba(23,19,31,0.32);
+          --w25:rgba(23,19,31,0.34); --w30:rgba(23,19,31,0.42); --w32:rgba(23,19,31,0.46);
+          --w35:rgba(23,19,31,0.50); --w40:rgba(23,19,31,0.56); --w65:rgba(23,19,31,0.76);
+          --app-bg:linear-gradient(180deg,#ECE6F6 0%,#F5F3FA 40%,#FBFAFD 100%);
+          --nav-bg:rgba(250,249,253,0.92);
+          --panel:#FFFFFF;
+          --shadow-strong:0 30px 90px -24px rgba(80,40,140,0.28), 0 0 70px -14px rgba(139,0,255,0.12);
+        }
         *{box-sizing:border-box;margin:0;padding:0;}
-        body{background:#000;overscroll-behavior:none;}
+        body{background:var(--bg);overscroll-behavior:none;transition:background 0.3s ease;}
         ::-webkit-scrollbar{display:none;}
         @keyframes navDot    { from{transform:scaleX(0)} to{transform:scaleX(1)} }
         @keyframes fadeUp    { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
@@ -3739,14 +3829,42 @@ export default function FinApp() {
         @keyframes springIn  { 0%{transform:scaleY(0);opacity:0} 70%{transform:scaleY(1.04)} 100%{transform:scaleY(1);opacity:1} }
         .tap{-webkit-tap-highlight-color:transparent;user-select:none;}
         .tap:active{transform:scale(0.95)!important;opacity:0.8!important;transition:transform 0.1s,opacity 0.1s!important;}
-        .skeleton{background:linear-gradient(90deg,rgba(255,255,255,0.04) 25%,rgba(255,255,255,0.1) 50%,rgba(255,255,255,0.04) 75%);background-size:400px 100%;animation:skeletonShimmer 1.4s ease infinite;border-radius:8px;}
+        .skeleton{background:linear-gradient(90deg,var(--w04) 25%,var(--w10) 50%,var(--w04) 75%);background-size:400px 100%;animation:skeletonShimmer 1.4s ease infinite;border-radius:8px;}
         .glow-pulse{animation:glowPulse 3s ease-in-out infinite;}
         .num-change{animation:countUp 0.35s cubic-bezier(0.34,1.56,0.64,1);}
+        /* ── Desktop: presentar la columna como app enmarcada ── */
+        @media (min-width:768px){
+          .app-shell{
+            border-left:1px solid var(--border);
+            border-right:1px solid var(--border);
+            box-shadow:var(--shadow-strong);
+          }
+          .app-nav{
+            border-left:1px solid var(--border);
+            border-right:1px solid var(--border);
+          }
+          .app-wordmark{ display:flex !important; }
+        }
       `}</style>
 
-      <div style={{ position:"fixed", inset:0, background:"linear-gradient(180deg,#0D0020 0%,#060010 25%,#000000 50%)", zIndex:0 }}/>
+      <div style={{ position:"fixed", inset:0, zIndex:0, background:[
+        "radial-gradient(620px 620px at 16% 28%, rgba(139,0,255,0.12), transparent 60%)",
+        "radial-gradient(620px 620px at 84% 72%, rgba(139,0,255,0.09), transparent 60%)",
+        "var(--app-bg)",
+      ].join(",") }}/>
 
-      <div style={{ position:"relative", maxWidth:390, margin:"0 auto", minHeight:"100vh", overflow:"hidden" }}>
+      {/* Marca ambiental en costados (solo desktop) */}
+      {[{side:"left"},{side:"right"}].map(({side})=>(
+        <div key={side} className="app-wordmark" style={{ display:"none", position:"fixed", [side]:0, top:0, bottom:0, width:"calc(50% - 195px)", alignItems:"center", justifyContent:"center", zIndex:0, pointerEvents:"none" }}>
+          <div style={{ textAlign:"center", opacity:0.4 }}>
+            <div style={{ width:64, height:64, borderRadius:22, background:`linear-gradient(135deg,${C.accent},${C.accentB})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:30, margin:"0 auto 16px", boxShadow:`0 0 50px ${C.accentG}` }}>💜</div>
+            <p style={{ margin:0, fontSize:22, fontWeight:800, color:C.white, letterSpacing:"-0.02em" }}>FinApp</p>
+            <p style={{ margin:"6px 0 0", fontSize:12, color:C.g2, fontWeight:500 }}>Tus finanzas, claras</p>
+          </div>
+        </div>
+      ))}
+
+      <div className="app-shell" style={{ position:"relative", maxWidth:390, margin:"0 auto", minHeight:"100vh", overflowX:"hidden" }}>
         <PageTransition key={screen} direction={direction}>
           {renderScreen()}
         </PageTransition>
